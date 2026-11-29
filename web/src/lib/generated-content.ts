@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BlogBlock } from "@/lib/blog-types";
 import type { HeroLine, SiteReview, StoredPost } from "@/lib/content-types";
 import { DEFAULT_FOOTER_SERVICES, isFooterService, type FooterService } from "@/lib/footer-services";
+import { normalizeExtraPrices, type ExtraPriceMap } from "@/lib/extra-prices";
 import { heroSlideOrder } from "@/lib/hero-order";
+import { normalizePopularSlugs } from "@/lib/popular-vehicles";
 import { createServerSupabase, hasServerSupabase } from "@/lib/supabase/server";
 
 export type { HeroLine, SiteReview, StoredPost };
@@ -16,6 +18,10 @@ type Store = {
   hiddenReviewIds: string[];
   heroLines: HeroLine[];
   heroOrder: string[];
+  popularVehiclesConfigured: boolean;
+  popularVehicleSlugs: string[];
+  extraPricesConfigured: boolean;
+  extraPrices: ExtraPriceMap | null;
   footerServicesConfigured: boolean;
   footerServices: FooterService[];
 };
@@ -38,7 +44,20 @@ function storePath(): string {
 }
 
 function emptyStore(): Store {
-  return { posts: [], reviews: [], hiddenPostSlugs: [], hiddenReviewIds: [], heroLines: [], heroOrder: [], footerServicesConfigured: false, footerServices: [] };
+  return {
+    posts: [],
+    reviews: [],
+    hiddenPostSlugs: [],
+    hiddenReviewIds: [],
+    heroLines: [],
+    heroOrder: [],
+    popularVehiclesConfigured: false,
+    popularVehicleSlugs: [],
+    extraPricesConfigured: false,
+    extraPrices: null,
+    footerServicesConfigured: false,
+    footerServices: [],
+  };
 }
 
 export function readContentFile(): Store {
@@ -51,6 +70,12 @@ export function readContentFile(): Store {
       hiddenReviewIds: Array.isArray(parsed.hiddenReviewIds) ? parsed.hiddenReviewIds.filter((item) => typeof item === "string") : [],
       heroLines: Array.isArray(parsed.heroLines) ? parsed.heroLines.filter(isHeroLine) : [],
       heroOrder: Array.isArray(parsed.heroOrder) ? parsed.heroOrder.filter((item) => typeof item === "string") : [],
+      popularVehiclesConfigured: parsed.popularVehiclesConfigured === true,
+      popularVehicleSlugs: Array.isArray(parsed.popularVehicleSlugs)
+        ? parsed.popularVehicleSlugs.filter((item) => typeof item === "string")
+        : [],
+      extraPricesConfigured: parsed.extraPricesConfigured === true,
+      extraPrices: parsed.extraPrices && typeof parsed.extraPrices === "object" ? normalizeExtraPrices(parsed.extraPrices) : null,
       footerServicesConfigured: parsed.footerServicesConfigured === true,
       footerServices: Array.isArray(parsed.footerServices)
         ? parsed.footerServices.filter(isFooterService).map((item) => ({ ...item, body: item.body || "" }))
@@ -452,6 +477,114 @@ export async function saveHeroOrder(
 
   if (!wroteFile && !wroteRemote) {
     throw new Error("Sıra kaydedilemedi. Supabase SQL Editor’da web/supabase/hero-order.sql dosyasını bir kez çalıştırın.");
+  }
+  if (wroteFile && wroteRemote) return "both";
+  return wroteRemote ? "supabase" : "file";
+}
+
+const POPULAR_READY = "__ready";
+
+async function remotePopularVehicles(): Promise<{ configured: boolean; slugs: string[] } | null> {
+  if (!hasServerSupabase()) return null;
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from("site_popular_vehicles").select("slug, sort_order").order("sort_order", { ascending: true });
+  if (error) {
+    if (missingTable(error)) return null;
+    throw new Error(error.message);
+  }
+  const rows = (data || []) as { slug: string }[];
+  return {
+    configured: rows.some((row) => row.slug === POPULAR_READY),
+    slugs: rows.map((row) => row.slug).filter((slug) => slug && slug !== POPULAR_READY),
+  };
+}
+
+export async function listPopularVehicleSlugs(): Promise<{ configured: boolean; slugs: string[] }> {
+  const file = readContentFile();
+  const remote = await remotePopularVehicles();
+  if (remote?.configured) return { configured: true, slugs: remote.slugs };
+  if (file.popularVehiclesConfigured) return { configured: true, slugs: file.popularVehicleSlugs };
+  return { configured: false, slugs: [] };
+}
+
+export async function savePopularVehicleSlugs(
+  slugs: string[],
+  catalog: string[],
+  staff?: SupabaseClient | null,
+): Promise<"both" | "file" | "supabase"> {
+  const next = normalizePopularSlugs(slugs, catalog);
+  if (next.tooMany) throw new Error("En fazla 24 araç eklenebilir.");
+  if (next.unknown) throw new Error("Listede olmayan bir araç var.");
+  const store = readContentFile();
+  store.popularVehiclesConfigured = true;
+  store.popularVehicleSlugs = next.slugs;
+  const wroteFile = writeContentFile(store);
+
+  let wroteRemote = false;
+  if (staff) {
+    const removed = await staff.from("site_popular_vehicles").delete().neq("slug", "");
+    if (removed.error && !missingTable(removed.error)) throw new Error(removed.error.message);
+    if (!removed.error) {
+      const { error } = await staff.from("site_popular_vehicles").insert([
+        { slug: POPULAR_READY, sort_order: -1 },
+        ...next.slugs.map((slug, index) => ({ slug, sort_order: index })),
+      ]);
+      if (error && !missingTable(error)) throw new Error(error.message);
+      wroteRemote = !error;
+    }
+  }
+
+  if (!wroteFile && !wroteRemote) {
+    throw new Error("Popüler araçlar kaydedilemedi. Supabase SQL Editor’da web/supabase/popular-vehicles.sql dosyasını bir kez çalıştırın.");
+  }
+  if (wroteFile && wroteRemote) return "both";
+  return wroteRemote ? "supabase" : "file";
+}
+
+async function remoteExtraPrices(): Promise<ExtraPriceMap | null> {
+  if (!hasServerSupabase()) return null;
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from("site_extra_prices").select("id, daily_try");
+  if (error) {
+    if (missingTable(error)) return null;
+    throw new Error(error.message);
+  }
+  const rows = (data || []) as { id: string; daily_try: number | string | null }[];
+  if (!rows.length) return null;
+  const input: Record<string, unknown> = {};
+  for (const row of rows) input[row.id] = row.daily_try;
+  return normalizeExtraPrices(input);
+}
+
+export async function listExtraPrices(): Promise<ExtraPriceMap> {
+  const remote = await remoteExtraPrices();
+  if (remote) return remote;
+  const file = readContentFile();
+  if (file.extraPricesConfigured && file.extraPrices) return file.extraPrices;
+  return normalizeExtraPrices(null);
+}
+
+export async function saveExtraPrices(
+  prices: ExtraPriceMap,
+  staff?: SupabaseClient | null,
+): Promise<"both" | "file" | "supabase"> {
+  const next = normalizeExtraPrices(prices);
+  const store = readContentFile();
+  store.extraPricesConfigured = true;
+  store.extraPrices = next;
+  const wroteFile = writeContentFile(store);
+
+  let wroteRemote = false;
+  if (staff) {
+    const { error } = await staff.from("site_extra_prices").upsert(
+      (Object.keys(next) as (keyof ExtraPriceMap)[]).map((id) => ({ id, daily_try: next[id] })),
+    );
+    if (error && !missingTable(error)) throw new Error(error.message);
+    wroteRemote = !error;
+  }
+
+  if (!wroteFile && !wroteRemote) {
+    throw new Error("Paket fiyatları kaydedilemedi. Supabase SQL Editor’da web/supabase/extra-prices.sql dosyasını bir kez çalıştırın.");
   }
   if (wroteFile && wroteRemote) return "both";
   return wroteRemote ? "supabase" : "file";

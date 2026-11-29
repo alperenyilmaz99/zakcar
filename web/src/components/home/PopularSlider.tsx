@@ -55,6 +55,8 @@ export function PopularSlider({ vehicles }: { vehicles: Vehicle[] }) {
     update();
   }
 
+  if (!vehicles.length) return null;
+
   return (
     <section className="container-page py-14">
       <div className="flex flex-wrap items-end justify-between gap-4">

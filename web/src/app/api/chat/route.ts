@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { assistantSystem, normalizeAssistantLocale } from "@/lib/assistant";
+import { defaultExtraPrices } from "@/lib/extra-prices";
+import { listExtraPrices } from "@/lib/generated-content";
 
 export const runtime = "nodejs";
 
@@ -96,9 +98,15 @@ export async function POST(req: Request) {
   }
 
   const locale = normalizeAssistantLocale(body.locale || "tr");
+  let prices = defaultExtraPrices();
+  try {
+    prices = await listExtraPrices();
+  } catch {
+    prices = defaultExtraPrices();
+  }
   try {
     const reply = await complete([
-      { role: "system", content: assistantSystem(locale || "tr") },
+      { role: "system", content: assistantSystem(locale || "tr", prices) },
       ...turns,
     ]);
     if (!reply) return NextResponse.json({ error: "Yanıt boş." }, { status: 502 });

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { EXTRA_OPTIONS } from "@/lib/extras";
+import { EXTRA_PRICE_LABELS, type ExtraPriceMap } from "@/lib/extra-prices";
 
 type PriceRow = {
   id: string;
@@ -25,6 +27,13 @@ function parseAmount(value: string): number {
   return Math.round(amount * 100) / 100;
 }
 
+async function staffToken(): Promise<string> {
+  const { data } = await createClient().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Oturum bulunamadı. Tekrar giriş yapın.");
+  return token;
+}
+
 export default function PricesPage() {
   const [rows, setRows] = useState<PriceRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -32,6 +41,7 @@ export default function PricesPage() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [extraDraft, setExtraDraft] = useState<Record<string, string>>({});
 
   const load = async () => {
     const supabase = createClient();
@@ -49,6 +59,15 @@ export default function PricesPage() {
         list.map((row) => [row.id, { daily: asInput(row.daily_price_try), deposit: asInput(row.deposit_try) }]),
       ),
     );
+    const token = await staffToken();
+    const extraRes = await fetch("/api/panel/extra-prices", {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const extraJson = (await extraRes.json()) as { prices?: ExtraPriceMap; error?: string };
+    if (!extraRes.ok) throw new Error(extraJson.error || "Paket fiyatları okunamadı");
+    const prices: Partial<ExtraPriceMap> = extraJson.prices || {};
+    setExtraDraft(Object.fromEntries(EXTRA_OPTIONS.map((item) => [item.id, asInput(prices[item.id] ?? item.dailyTry)])));
   };
 
   useEffect(() => {
@@ -94,6 +113,29 @@ export default function PricesPage() {
     }
   };
 
+  const saveExtras = async () => {
+    setBusyId("extras");
+    setError("");
+    setNote("");
+    try {
+      const token = await staffToken();
+      const body = Object.fromEntries(EXTRA_OPTIONS.map((item) => [item.id, extraDraft[item.id] ?? ""]));
+      const res = await fetch("/api/panel/extra-prices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      const payload = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(payload.error || "Paket fiyatları kaydedilemedi");
+      setNote("Paket fiyatları güncellendi.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Paket fiyatları kaydedilemedi");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const zeroAll = async () => {
     if (!window.confirm("Listedeki bütün günlük fiyatlar ve depozitolar 0 TL yapılsın mı?")) return;
     setBusyId("all");
@@ -131,6 +173,36 @@ export default function PricesPage() {
 
       {error && <p className="mt-4 text-sm text-brand">{error}</p>}
       {note && <p className="mt-4 text-sm text-ink-muted">{note}</p>}
+
+      <form
+        className="card mt-6 grid gap-3 p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void saveExtras();
+        }}
+      >
+        <h2 className="font-display text-lg font-semibold text-ink">Paketler</h2>
+        <p className="text-sm text-ink-muted">
+          Rezervasyondaki ek seçeneklerin günlük tutarı. Gün sayısıyla çarpılır. Depozito bu listeden değişmez.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {EXTRA_OPTIONS.map((item) => (
+            <label key={item.id} className="block text-sm">
+              <span className="text-ink-muted">{EXTRA_PRICE_LABELS[item.id]} (TL/gün)</span>
+              <input
+                required
+                inputMode="decimal"
+                value={extraDraft[item.id] ?? ""}
+                onChange={(event) => setExtraDraft((current) => ({ ...current, [item.id]: event.target.value }))}
+                className="mt-1 h-10 w-full rounded-lg border border-surface-border px-3"
+              />
+            </label>
+          ))}
+        </div>
+        <button type="submit" className="btn-primary w-fit" disabled={loading || busyId !== null}>
+          {busyId === "extras" ? "Kaydediliyor…" : "Paket fiyatlarını kaydet"}
+        </button>
+      </form>
 
       {loading ? (
         <p className="mt-8 text-sm text-ink-muted">Yükleniyor...</p>

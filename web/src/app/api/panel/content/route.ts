@@ -18,8 +18,12 @@ import {
   saveFooterServices,
   saveHeroLine,
   saveHeroOrder,
+  listPopularVehicleSlugs,
+  savePopularVehicleSlugs,
 } from "@/lib/generated-content";
 import { heroSlideOrder } from "@/lib/hero-order";
+import { pickPopularVehicles } from "@/lib/popular-vehicles";
+import { loadPublicVehicles } from "@/lib/public-vehicles";
 import type { FooterService } from "@/lib/footer-services";
 import { HOME_REVIEW_CARDS } from "@/lib/home-reviews";
 import { bearerToken, createServerSupabase } from "@/lib/supabase/server";
@@ -123,7 +127,22 @@ export async function GET(req: Request) {
       await listHeroOrder(),
     );
     const footerServices = await listFooterServices();
-    return NextResponse.json({ posts, reviews: reviewRows, heroLines, heroOrder, footerServices: footerServices.items });
+    const catalog = await loadPublicVehicles();
+    const storedPopular = await listPopularVehicleSlugs();
+    const popular = pickPopularVehicles(catalog, storedPopular);
+    const vehicleChoices = catalog.map((vehicle) => ({
+      slug: vehicle.slug,
+      name: vehicle.name.replace(/ araç kiralama$/i, ""),
+    }));
+    return NextResponse.json({
+      posts,
+      reviews: reviewRows,
+      heroLines,
+      heroOrder,
+      footerServices: footerServices.items,
+      popularVehicles: { configured: storedPopular.configured, slugs: popular.map((vehicle) => vehicle.slug) },
+      vehicleChoices,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "İçerik okunamadı.";
     return NextResponse.json({ error: message }, { status: 500 });
@@ -146,6 +165,7 @@ export async function POST(req: Request) {
     rating?: number;
     id?: string;
     ids?: string[];
+    slugs?: string[];
     before?: string;
     accent?: string;
     after?: string;
@@ -267,6 +287,13 @@ export async function POST(req: Request) {
         : [];
       if (!ids.length) return NextResponse.json({ error: "Sıra boş olamaz." }, { status: 400 });
       const stored = await saveHeroOrder(ids, staff);
+      return NextResponse.json({ stored });
+    }
+
+    if (body.kind === "popular-vehicles") {
+      const slugs = Array.isArray(body.slugs) ? body.slugs.filter((item): item is string => typeof item === "string") : [];
+      const catalog = (await loadPublicVehicles()).map((vehicle) => vehicle.slug);
+      const stored = await savePopularVehicleSlugs(slugs, catalog, staff);
       return NextResponse.json({ stored });
     }
 

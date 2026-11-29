@@ -153,3 +153,47 @@ create policy site_footer_services_staff_write on public.site_footer_services
 
 grant select on public.site_footer_services to anon, authenticated;
 grant insert, update, delete on public.site_footer_services to authenticated;
+
+-- Anasayfa popüler araç sırası. Ayrı dosya: web/supabase/popular-vehicles.sql
+create table if not exists public.site_popular_vehicles (
+  slug text primary key,
+  sort_order integer not null
+);
+
+alter table public.site_popular_vehicles enable row level security;
+
+drop policy if exists site_popular_vehicles_public_read on public.site_popular_vehicles;
+create policy site_popular_vehicles_public_read on public.site_popular_vehicles
+  for select
+  using (true);
+
+drop policy if exists site_popular_vehicles_staff_write on public.site_popular_vehicles;
+create policy site_popular_vehicles_staff_write on public.site_popular_vehicles
+  for all to authenticated
+  using (public.is_staff())
+  with check (public.is_staff());
+
+grant select on public.site_popular_vehicles to anon, authenticated;
+grant insert, update, delete on public.site_popular_vehicles to authenticated;
+
+-- Paket günlük ücretleri. Ayrı dosya: web/supabase/extra-prices.sql
+create table if not exists public.site_extra_prices (
+  id text primary key,
+  daily_try numeric(12, 2) not null check (daily_try >= 0)
+);
+
+alter table public.site_extra_prices enable row level security;
+
+drop policy if exists site_extra_prices_public_read on public.site_extra_prices;
+create policy site_extra_prices_public_read on public.site_extra_prices
+  for select
+  using (true);
+
+drop policy if exists site_extra_prices_staff_write on public.site_extra_prices;
+create policy site_extra_prices_staff_write on public.site_extra_prices
+  for all to authenticated
+  using (public.is_staff())
+  with check (public.is_staff());
+
+grant select on public.site_extra_prices to anon, authenticated;
+grant insert, update, delete on public.site_extra_prices to authenticated;

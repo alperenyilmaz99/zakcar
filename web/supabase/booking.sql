@@ -204,6 +204,48 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Paket günlük ücretleri. Ayrı dosya: web/supabase/extra-prices.sql
+-- ---------------------------------------------------------------------------
+create table if not exists public.site_extra_prices (
+  id text primary key,
+  daily_try numeric(12, 2) not null check (daily_try >= 0)
+);
+
+alter table public.site_extra_prices enable row level security;
+
+drop policy if exists site_extra_prices_public_read on public.site_extra_prices;
+create policy site_extra_prices_public_read on public.site_extra_prices
+  for select
+  using (true);
+
+drop policy if exists site_extra_prices_staff_write on public.site_extra_prices;
+create policy site_extra_prices_staff_write on public.site_extra_prices
+  for all to authenticated
+  using (public.is_staff())
+  with check (public.is_staff());
+
+grant select on public.site_extra_prices to anon, authenticated;
+grant insert, update, delete on public.site_extra_prices to authenticated;
+
+create or replace function public.extra_daily_try(p_id text, p_fallback numeric)
+returns numeric
+language plpgsql
+stable
+as $$
+declare
+  v_amount numeric;
+begin
+  select daily_try into v_amount from public.site_extra_prices where id = p_id;
+  return coalesce(v_amount, p_fallback);
+exception
+  when undefined_table then
+    return p_fallback;
+end;
+$$;
+
+grant execute on function public.extra_daily_try(text, numeric) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Herkese açık rezervasyon
 -- ---------------------------------------------------------------------------
 create or replace function public.create_public_reservation(
@@ -377,23 +419,23 @@ begin
   v_note_parts := array[]::text[];
   v_extra_codes := lower(regexp_replace(coalesce(p_extra_codes, ''), '\s', '', 'g'));
   if v_extra_codes ~ '(^|,)driver(,|$)' then
-    v_extra := v_extra + (56 * v_days);
+    v_extra := v_extra + (public.extra_daily_try('driver', 56) * v_days);
     v_note_parts := array_append(v_note_parts, 'Ek sürücü');
   end if;
   if v_extra_codes ~ '(^|,)young(,|$)' then
-    v_extra := v_extra + (335 * v_days);
+    v_extra := v_extra + (public.extra_daily_try('young', 335) * v_days);
     v_note_parts := array_append(v_note_parts, 'Genç sürücü paketi');
   end if;
   if v_extra_codes ~ '(^|,)hgs(,|$)' then
-    v_extra := v_extra + (140 * v_days);
+    v_extra := v_extra + (public.extra_daily_try('hgs', 140) * v_days);
     v_note_parts := array_append(v_note_parts, 'HGS');
   end if;
   if v_extra_codes ~ '(^|,)child(,|$)' then
-    v_extra := v_extra + (167 * v_days);
+    v_extra := v_extra + (public.extra_daily_try('child', 167) * v_days);
     v_note_parts := array_append(v_note_parts, 'Çocuk koltuğu');
   end if;
   if v_extra_codes ~ '(^|,)winter(,|$)' then
-    v_extra := v_extra + (279 * v_days);
+    v_extra := v_extra + (public.extra_daily_try('winter', 279) * v_days);
     v_note_parts := array_append(v_note_parts, 'Kış lastiği');
   end if;
   v_total := round(

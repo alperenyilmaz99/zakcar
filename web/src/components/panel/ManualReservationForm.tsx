@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { pickupHourIsPast, startOfHour } from "@/lib/booking";
 import { createClient } from "@/lib/supabase/client";
-import { EXTRA_OPTIONS, depositForDays, dropFeeFor, extraAmount, includedKm, rentalDays, type ExtraId } from "@/lib/extras";
+import { EXTRA_OPTIONS, IST_DROP_FEE, depositForDays, dropFeeFor, extraAmount, includedKm, rentalDays, type ExtraId } from "@/lib/extras";
+import type { ExtraPriceMap } from "@/lib/extra-prices";
 import { downloadReservationPdf } from "@/lib/panel-api";
 
 type VehicleOption = {
@@ -71,6 +72,7 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
   const [returnFlight, setReturnFlight] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [extras, setExtras] = useState<ExtraId[]>([]);
+  const [extraPrices, setExtraPrices] = useState<ExtraPriceMap | null>(null);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [createdPnr, setCreatedPnr] = useState("");
@@ -99,6 +101,19 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
     };
   }, [open, vehicles.length]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/extras", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { prices?: ExtraPriceMap } | null) => {
+        if (!cancelled && data?.prices) setExtraPrices(data.prices);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const selected = vehicles.find((vehicle) => vehicle.id === fleetVehicleId);
   const days = useMemo(() => {
     const start = new Date(startAt);
@@ -109,7 +124,7 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
   const deposit = depositForDays(days);
   const dropFee = dropFeeFor(pickupCode, dropoffCode);
   const daily = Number(dailyPrice.replace(",", ".")) || 0;
-  const extrasTotal = extraAmount(extras, days);
+  const extrasTotal = extraAmount(extras, days, extraPrices ?? undefined);
 
   function chooseVehicle(id: string) {
     setFleetVehicleId(id);
@@ -298,7 +313,7 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
             <div className="grid gap-2 sm:grid-cols-2">
               {EXTRA_OPTIONS.map((item) => {
                 const checked = extras.includes(item.id);
-                const amount = item.dailyTry * days;
+                const amount = (extraPrices?.[item.id] ?? item.dailyTry) * days;
                 return (
                   <label
                     key={item.id}
@@ -319,12 +334,26 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
                     <span>
                       <span className="font-medium text-ink">{EXTRA_LABEL[item.id]}</span>
                       <span className="mt-0.5 block text-xs text-ink-muted">
-                        {item.dailyTry.toLocaleString("tr-TR")} TL/gün · +{amount.toLocaleString("tr-TR")} TL
+                        {(extraPrices?.[item.id] ?? item.dailyTry).toLocaleString("tr-TR")} TL/gün · +{amount.toLocaleString("tr-TR")} TL
                       </span>
                     </span>
                   </label>
                 );
               })}
+              <div
+                className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 text-sm ${
+                  dropFee > 0 ? "border-brand" : "border-surface-border"
+                }`}
+              >
+                <span>
+                  <span className="font-medium text-ink">Drop ücreti</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">
+                    {dropFee > 0
+                      ? `İstanbul Havalimanı alış veya bırakış · +${dropFee.toLocaleString("tr-TR")} TL`
+                      : `İstanbul Havalimanı alış veya bırakışta ${IST_DROP_FEE.toLocaleString("tr-TR")} TL`}
+                  </span>
+                </span>
+              </div>
             </div>
           </fieldset>
           <p className="text-sm text-ink-muted sm:col-span-2">

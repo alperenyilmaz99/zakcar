@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { composeFlightNumber, pickupHourIsPast, type Reservation } from "@/lib/booking";
 import { depositForDays, dropFeeFor, extraAmount, rentalDays, sanitizeExtraCodes } from "@/lib/extras";
+import { listExtraPrices } from "@/lib/generated-content";
 import { docLocale, withLocaleNote } from "@/lib/reservation-copy";
 import { sendReservationConfirmation } from "@/lib/reservation-mail";
 import { bearerToken, createServerSupabase } from "@/lib/supabase/server";
@@ -250,7 +251,8 @@ export async function POST(req: Request) {
   const deposit = depositForDays(days);
   const extras = sanitizeExtraCodes(body.extraCodes);
   const dropFee = dropFeeFor(pickupCode, dropoffCode);
-  const total = Math.round((daily * days + extraAmount(extras, days) + dropFee) * 100) / 100;
+  const extraPrices = await listExtraPrices();
+  const total = Math.round((daily * days + extraAmount(extras, days, extraPrices) + dropFee) * 100) / 100;
   const locale = docLocale(body.locale);
   const notes = withLocaleNote(
     ["Panelden oluşturuldu", ...extras.map((id) => EXTRA_NOTE[id])].filter(Boolean).join(" · "),

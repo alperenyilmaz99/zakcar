@@ -102,10 +102,11 @@ export function extraCodesFromNotes(notes: string | null | undefined): ExtraId[]
   return EXTRA_OPTIONS.map((item) => item.id).filter((id) => found.has(id));
 }
 
-export function extraAmount(ids: readonly string[], days: number): number {
+export function extraAmount(ids: readonly string[], days: number, prices?: Partial<Record<ExtraId, number>>): number {
   const safeDays = Math.max(1, days);
-  return EXTRA_OPTIONS.filter((item) => ids.includes(item.id)).reduce(
-    (sum, item) => sum + item.dailyTry * safeDays,
-    0,
-  );
+  return EXTRA_OPTIONS.filter((item) => ids.includes(item.id)).reduce((sum, item) => {
+    const daily = prices?.[item.id];
+    const amount = typeof daily === "number" && Number.isFinite(daily) ? daily : item.dailyTry;
+    return sum + amount * safeDays;
+  }, 0);
 }

@@ -150,7 +150,7 @@ export function PromoBanners({ slot = "hero" }: { slot?: PromoSlot }) {
 
   return (
     <section
-      className={`relative w-full overflow-hidden bg-[#070b16] ${slot === "hero" ? "mt-8 lg:mt-0" : "mt-8"}`}
+      className={`relative w-full overflow-hidden bg-[#070b16] ${slot === "hero" ? "mt-8 lg:mt-4" : "mt-8"}`}
       aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

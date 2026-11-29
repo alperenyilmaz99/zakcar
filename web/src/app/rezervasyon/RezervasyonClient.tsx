@@ -9,6 +9,7 @@ import { useCustomer } from "@/hooks/useCustomer";
 import { vehicleImagePath } from "@/lib/data";
 import { applyPercent, normalizeCouponCode } from "@/lib/coupon-math";
 import { EXTRA_OPTIONS, depositForDays, dropFeeFor, extraAmount, includedKm, minimumRentalDays, rentalDays, type ExtraId } from "@/lib/extras";
+import type { ExtraPriceMap } from "@/lib/extra-prices";
 import { parseTryAmount, specLabel } from "@/lib/i18n";
 import { formatTryAmount } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
@@ -79,6 +80,7 @@ export default function RezervasyonClient() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [extras, setExtras] = useState<ExtraId[]>([]);
+  const [extraPrices, setExtraPrices] = useState<ExtraPriceMap | null>(null);
   const [licenseYears, setLicenseYears] = useState("");
   const [arrivalFlight, setArrivalFlight] = useState("");
   const [returnFlight, setReturnFlight] = useState("");
@@ -93,6 +95,24 @@ export default function RezervasyonClient() {
   const consentRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/extras", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { prices?: ExtraPriceMap } | null) => {
+        if (!cancelled && data?.prices) setExtraPrices(data.prices);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const extraDaily = (id: ExtraId) => {
+    const value = extraPrices?.[id];
+    return typeof value === "number" ? value : EXTRA_OPTIONS.find((item) => item.id === id)?.dailyTry ?? 0;
+  };
+
   const pickupId = resolveOfficeId(search.pickup);
   const dropId = search.differentDrop ? resolveOfficeId(search.drop) : pickupId;
   const days = rentalDays(search.from, search.to);
@@ -101,7 +121,7 @@ export default function RezervasyonClient() {
   const dropFee = dropFeeFor(pickupId, dropId);
   const minDays = minimumRentalDays(pickupId, dropId);
   const tooShort = days < minDays;
-  const extrasTotal = extraAmount(extras, days);
+  const extrasTotal = extraAmount(extras, days, extraPrices ?? undefined);
   const subtotal = daily * days + extrasTotal;
   const priced = coupon ? applyPercent(subtotal, coupon.percent) : { discount: 0, total: subtotal };
   const total = priced.total + dropFee;
@@ -596,7 +616,7 @@ export default function RezervasyonClient() {
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {EXTRA_OPTIONS.map((item) => {
                   const checked = extras.includes(item.id);
-                  const amount = item.dailyTry * days;
+                  const amount = extraDaily(item.id) * days;
                   return (
                     <label
                       key={item.id}
@@ -732,7 +752,7 @@ export default function RezervasyonClient() {
                 return (
                   <div key={id} className="mt-2 flex items-start justify-between gap-3">
                     <p>{t(item.title)}</p>
-                    <p className="shrink-0 font-semibold">{money(item.dailyTry * days)}</p>
+                    <p className="shrink-0 font-semibold">{money(extraDaily(id) * days)}</p>
                   </div>
                 );
               })}

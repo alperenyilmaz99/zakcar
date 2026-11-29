@@ -30,6 +30,8 @@ type ContentResponse = {
   heroLines?: PanelHeroLine[];
   heroOrder?: string[];
   footerServices?: PanelFooterService[];
+  popularVehicles?: { configured: boolean; slugs: string[] };
+  vehicleChoices?: { slug: string; name: string }[];
   error?: string;
 };
 type GenerateResponse = { error?: string; stored?: "file" | "supabase" | "both" };
@@ -74,6 +76,10 @@ export default function PanelContentPage() {
   const [heroAccent, setHeroAccent] = useState("");
   const [heroSub, setHeroSub] = useState("");
   const [footerServices, setFooterServices] = useState<PanelFooterService[]>([]);
+  const [popularSlugs, setPopularSlugs] = useState<string[]>([]);
+  const [popularConfigured, setPopularConfigured] = useState(false);
+  const [vehicleChoices, setVehicleChoices] = useState<{ slug: string; name: string }[]>([]);
+  const [popularPick, setPopularPick] = useState("");
   const [serviceLabel, setServiceLabel] = useState("");
   const [serviceHref, setServiceHref] = useState("");
   const [serviceBody, setServiceBody] = useState("");
@@ -104,6 +110,9 @@ export default function PanelContentPage() {
     setHeroLines(data.heroLines || []);
     setHeroOrder(data.heroOrder || []);
     setFooterServices(data.footerServices || []);
+    setPopularSlugs(data.popularVehicles?.slugs || []);
+    setPopularConfigured(data.popularVehicles?.configured === true);
+    setVehicleChoices(data.vehicleChoices || []);
   }, []);
 
   useEffect(() => {
@@ -229,6 +238,43 @@ export default function PanelContentPage() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const savePopular = async (slugs: string[]) => {
+    setBusy("popular");
+    setError("");
+    setNote("");
+    try {
+      const token = await staffToken();
+      const res = await fetch("/api/panel/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ kind: "popular-vehicles", slugs }),
+      });
+      const payload = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(payload.error || "Popüler araçlar kaydedilemedi");
+      setPopularPick("");
+      setNote("Popüler araçlar güncellendi.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Popüler araçlar kaydedilemedi");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const movePopular = (index: number, delta: number) => {
+    const target = index + delta;
+    if (target < 0 || target >= popularSlugs.length) return;
+    const next = [...popularSlugs];
+    const [picked] = next.splice(index, 1);
+    next.splice(target, 0, picked);
+    void savePopular(next);
+  };
+
+  const removePopular = (slug: string, name: string) => {
+    if (!window.confirm(`${name} popüler listeden çıkarılsın mı? Araç filoda kalır.`)) return;
+    void savePopular(popularSlugs.filter((item) => item !== slug));
   };
 
   const saveReview = async () => {
@@ -387,7 +433,7 @@ export default function PanelContentPage() {
     <div>
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">İçerik</h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-        Anasayfa cümleleri, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
+        Anasayfa cümleleri, popüler araçlar, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
       </p>
 
       <form
@@ -467,6 +513,70 @@ export default function PanelContentPage() {
           ))}
         </ul>
       </form>
+
+      <section className="card mt-6 grid gap-3 p-4">
+        <h2 className="font-display text-lg font-semibold text-ink">Popüler araçlar</h2>
+        <p className="text-sm text-ink-muted">
+          Anasayfadaki kayan araç şeridi. Ekleyin, kaldırın veya sırasını değiştirin. En fazla 24 araç. Kayıt yokken sitede filonun ilk 12 aracı durur. Kaldırmak aracı filodan silmez.
+        </p>
+        {popularConfigured ? null : (
+          <p className="text-sm text-ink-muted">Şu an varsayılan ilk 12 araç listeleniyor. Bir değişiklik kaydedilince bu liste kullanılır.</p>
+        )}
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="block min-w-64 flex-1 text-sm">
+            <span className="text-ink-muted">Araç ekle</span>
+            <select
+              value={popularPick}
+              onChange={(event) => setPopularPick(event.target.value)}
+              className="mt-1 h-10 w-full rounded-lg border border-surface-border px-3"
+            >
+              <option value="">Seçin</option>
+              {vehicleChoices
+                .filter((item) => !popularSlugs.includes(item.slug))
+                .map((item) => (
+                  <option key={item.slug} value={item.slug}>
+                    {item.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <button type="button" className="btn-primary" disabled={busy !== null || !popularPick || popularSlugs.length >= 24} onClick={() => savePopular([...popularSlugs, popularPick])}>
+            {busy === "popular" ? "Kaydediliyor…" : "Ekle"}
+          </button>
+        </div>
+        {popularSlugs.length ? (
+          <ul className="divide-y divide-surface-border border-t border-surface-border">
+            {popularSlugs.map((slug, index) => {
+              const name = vehicleChoices.find((item) => item.slug === slug)?.name || slug;
+              return (
+                <li key={slug} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <p className="font-semibold text-ink">
+                    {index + 1}. {name}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn-outline text-sm" disabled={busy !== null || index === 0} onClick={() => movePopular(index, -1)}>
+                      Yukarı
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-outline text-sm"
+                      disabled={busy !== null || index === popularSlugs.length - 1}
+                      onClick={() => movePopular(index, 1)}
+                    >
+                      Aşağı
+                    </button>
+                    <button type="button" className="btn-outline text-sm" disabled={busy !== null} onClick={() => removePopular(slug, name)}>
+                      Kaldır
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">Popüler şeritte araç yok.</p>
+        )}
+      </section>
 
       <form
         className="card mt-6 grid gap-3 p-4"

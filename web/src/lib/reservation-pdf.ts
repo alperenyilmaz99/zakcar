@@ -6,6 +6,8 @@ import type { Reservation } from "./booking";
 import { getVehicleBySlug } from "./data";
 import { applyPercent } from "./coupon-math";
 import { EXTRA_OPTIONS, IST_DROP_FEE, dropFeeFor, extraAmount, extraCodesFromNotes, includedKm, rentalDays, sanitizeExtraCodes } from "./extras";
+import { extraPricesForDocument, type ExtraPriceMap } from "./extra-prices";
+import { listExtraPrices } from "./generated-content";
 import { specLabel } from "./i18n";
 import { docLocale, fillDoc, reservationDoc, type DocLocale, type ReservationDoc } from "./reservation-copy";
 import { SITE } from "./constants";
@@ -91,7 +93,15 @@ export async function buildReservationPdf(input: ReservationPdfInput): Promise<U
   top += 16;
   top = drawSection(pageOut, bold, copy.pdfPriceSection, top);
   top += 8;
-  top = drawPrices(pageOut, font, bold, input, shortName, end.weekday, top, contentW, copy);
+  const extraPrices = extraPricesForDocument(
+    Number(input.reservation.totalPrice || 0),
+    Number(input.reservation.dailyPrice || 0) * Math.max(1, input.reservation.days || rentalDays(input.reservation.startAt, input.reservation.endAt)),
+    Math.max(1, input.reservation.days || rentalDays(input.reservation.startAt, input.reservation.endAt)),
+    sanitizeExtraCodes(input.extraCodes).length ? sanitizeExtraCodes(input.extraCodes) : extraCodesFromNotes(input.reservation.notes),
+    dropFeeFor(input.reservation.pickup, input.reservation.dropoff),
+    await listExtraPrices(),
+  );
+  top = drawPrices(pageOut, font, bold, input, shortName, end.weekday, top, contentW, copy, extraPrices);
   top += 16;
   const days = rentalDays(input.reservation.startAt, input.reservation.endAt);
   const kmLine = fillDoc(copy.pdfKm, { days, km: includedKm(days).toLocaleString(copy.intl) });
@@ -273,6 +283,7 @@ function drawPrices(
   top: number,
   contentW: number,
   copy: ReservationDoc,
+  prices: ExtraPriceMap,
 ) {
   const reservation = input.reservation;
   const days = Math.max(1, reservation.days || 1);
@@ -280,7 +291,7 @@ function drawPrices(
   const picked = sanitizeExtraCodes(input.extraCodes);
   const extras = picked.length ? picked : extraCodesFromNotes(reservation.notes);
   const rentalTotal = daily * days;
-  const gross = rentalTotal + extraAmount(extras, days);
+  const gross = rentalTotal + extraAmount(extras, days, prices);
   const istDrop = dropFeeFor(reservation.pickup, reservation.dropoff);
   const payable = Number(reservation.totalPrice ?? gross + istDrop);
   const discounted = input.coupon?.percent ? applyPercent(gross, input.coupon.percent).total : gross;
@@ -300,11 +311,12 @@ function drawPrices(
   for (const id of extras) {
     const option = EXTRA_OPTIONS.find((item) => item.id === id);
     if (!option) continue;
+    const dailyPrice = prices[option.id] ?? option.dailyTry;
     lines.push({
       desc: copy.extras[id] || id,
       duration,
-      daily: money(option.dailyTry, copy),
-      total: money(option.dailyTry * days, copy),
+      daily: money(dailyPrice, copy),
+      total: money(dailyPrice * days, copy),
     });
   }
   if (dropFee > 0) {

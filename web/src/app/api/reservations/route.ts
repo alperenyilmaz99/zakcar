@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { composeFlightNumber, legacyFlightNumber, rpcFailure, validateReservationInput, type Reservation, type ReservationInput } from "@/lib/booking";
-import { applyPercent, normalizeCouponCode } from "@/lib/coupon-math";
+import { normalizeCouponCode } from "@/lib/coupon-math";
 import { resolveCouponPercent } from "@/lib/coupons";
-import { depositForDays, dropFeeFor, extraAmount, rentalDays, sanitizeExtraCodes } from "@/lib/extras";
+import { depositForDays, dropFeeFor, rentalDays, sanitizeExtraCodes } from "@/lib/extras";
+import { reservationTotalWithExtras } from "@/lib/extra-prices";
+import { listExtraPrices } from "@/lib/generated-content";
 import { docLocale } from "@/lib/reservation-copy";
 import { sendReservationConfirmation } from "@/lib/reservation-mail";
 import { bearerToken, createServerSupabase, hasServerSupabase } from "@/lib/supabase/server";
@@ -83,14 +85,19 @@ export async function POST(req: Request) {
 
   const dayCount = rentalDays(body.startAt, body.endAt);
   const dropFee = dropFeeFor(body.pickupCode, body.dropoffCode);
-  const storedTotal = Number(reservation.totalPrice || 0);
-  const rentalGross = Number(reservation.dailyPrice || 0) * dayCount + extraAmount(extras, dayCount);
-  const rentalNet = couponPercent > 0 ? applyPercent(rentalGross, couponPercent).total : rentalGross;
+  const prices = await listExtraPrices();
   reservation = {
     ...reservation,
     deposit: depositForDays(dayCount),
-    totalPrice:
-      dropFee > 0 && Math.abs(storedTotal - rentalNet) < 1 ? storedTotal + dropFee : storedTotal,
+    totalPrice: reservationTotalWithExtras({
+      storedTotal: Number(reservation.totalPrice || 0),
+      daily: Number(reservation.dailyPrice || 0),
+      days: dayCount,
+      extras,
+      dropFee,
+      couponPercent,
+      prices,
+    }),
   };
 
   const mailSent = await sendReservationConfirmation({
