@@ -640,7 +640,7 @@ function RentalDetails({ rentals }: { rentals: Rental[] }) {
               <p className="font-semibold text-ink">{rental.customer.name}</p>
               <p className="font-mono text-xs text-ink-muted">{rental.pnr}</p>
             </div>
-            <RentalStatusBadge status={rental.status} />
+            <RentalStatusBadge status={rental.status} approved={Boolean(rental.approvedAt)} />
           </div>
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
             <div>

@@ -9,6 +9,7 @@ import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { DateTimeField } from "@/components/search/DateTimeField";
 import { minimumRentalDays, rentalDays } from "@/lib/extras";
 import { OFFICES, resolveOfficeId } from "@/lib/offices";
+import { OFFICE_SEARCH_PATH } from "@/lib/search-path";
 import { SITE } from "@/lib/constants";
 import { canonicalPathname, localizeHref } from "@/lib/localized-paths";
 import type { MessageKey } from "@/lib/i18n";
@@ -21,36 +22,60 @@ function locationLabel(value: string, t: (key: MessageKey) => string) {
 
 interface SearchBarProps {
   defaultPickup?: string;
+  defaultDrop?: string;
+  defaultFrom?: string;
+  defaultTo?: string;
   defaultGroup?: string;
   defaultBrand?: string;
+  syncUrl?: boolean;
   compact?: boolean;
 }
 
 export function SearchBar({
   defaultPickup,
+  defaultDrop,
+  defaultFrom,
+  defaultTo,
   defaultGroup,
   defaultBrand,
+  syncUrl,
   compact,
 }: SearchBarProps) {
   const router = useRouter();
-  const { search, update } = useSearch();
+  const { search, update, hydrated } = useSearch();
   const { t, locale } = usePrefs();
   const [openMenu, setOpenMenu] = useState<"pickup" | "drop" | "from" | "to" | null>(null);
   const [seeking, setSeeking] = useState(false);
   const seekTimer = useRef<number | null>(null);
+  const urlApplied = useRef(false);
   const different = search.differentDrop;
   const dropId = different ? search.drop : search.pickup;
   const minDays = minimumRentalDays(search.pickup, dropId);
   const tooShort = Boolean(search.from && search.to) && rentalDays(search.from, search.to) < minDays;
 
   useEffect(() => {
+    if (!hydrated) return;
+    if (syncUrl) {
+      if (urlApplied.current) return;
+      urlApplied.current = true;
+      const pickupId = defaultPickup ? resolveOfficeId(defaultPickup) : undefined;
+      const dropId = defaultDrop ? resolveOfficeId(defaultDrop) : pickupId;
+      update({
+        ...(pickupId ? { pickup: pickupId, drop: dropId || pickupId, differentDrop: Boolean(dropId && dropId !== pickupId) } : {}),
+        ...(defaultFrom ? { from: defaultFrom } : {}),
+        ...(defaultTo ? { to: defaultTo } : {}),
+        ...(defaultGroup ? { group: defaultGroup } : {}),
+        ...(defaultBrand ? { brand: defaultBrand } : {}),
+      });
+      return;
+    }
     if (defaultPickup && !search.pickup) {
       const id = resolveOfficeId(defaultPickup) ?? defaultPickup;
       update({ pickup: id, drop: search.drop || id });
     }
     if (defaultGroup) update({ group: defaultGroup });
     if (defaultBrand) update({ brand: defaultBrand });
-  }, [defaultPickup, defaultGroup, defaultBrand, search.pickup, search.drop, update]);
+  }, [hydrated, syncUrl, defaultPickup, defaultDrop, defaultFrom, defaultTo, defaultGroup, defaultBrand, search.pickup, search.drop, update]);
 
   useEffect(() => {
     return () => {
@@ -60,18 +85,13 @@ export function SearchBar({
 
   function handleSearch() {
     if (seeking || tooShort) return;
-    const params = new URLSearchParams();
-    if (search.pickup) params.set("pickup", search.pickup);
-    if (different && search.drop) params.set("drop", search.drop);
-    if (search.group || defaultGroup) params.set("group", search.group || defaultGroup || "");
-    if (search.brand || defaultBrand) params.set("brand", search.brand || defaultBrand || "");
-    if (search.from) params.set("from", search.from);
-    if (search.to) params.set("to", search.to);
-    const href = localizeHref(`/arac-modelleri?${params.toString()}`, locale);
+    const pickupId = resolveOfficeId(search.pickup);
+    const path = pickupId ? OFFICE_SEARCH_PATH[pickupId] : "/arac-modelleri";
+    const href = localizeHref(path, locale);
     if (`${window.location.pathname}${window.location.search}` === href) return;
     setSeeking(true);
     seekTimer.current = window.setTimeout(() => {
-      const stayed = canonicalPathname(window.location.pathname) === "/arac-modelleri";
+      const stayed = canonicalPathname(window.location.pathname) === canonicalPathname(path);
       router.push(href);
       if (stayed) setSeeking(false);
     }, 1500);

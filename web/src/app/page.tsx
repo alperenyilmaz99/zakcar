@@ -1,7 +1,7 @@
 import { Hero } from "@/components/home/Hero";
 import { HomeSections } from "@/components/home/HomeSections";
 import { getPublishedBlogPosts } from "@/lib/blog";
-import { listHeroLines, listHeroOrder, listHiddenKeys, listPopularVehicleSlugs, listReviews } from "@/lib/generated-content";
+import { listHeroLines, listHeroOrder, listHiddenKeys, listHomeGap, listPopularVehicleSlugs, listReviews } from "@/lib/generated-content";
 import { heroSlideOrder } from "@/lib/hero-order";
 import { pickPopularVehicles } from "@/lib/popular-vehicles";
 import { getBrands, getGroups } from "@/lib/data";
@@ -11,12 +11,13 @@ import { loadPublicVehicles } from "@/lib/public-vehicles";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [catalog, backdrop, heroLines, heroOrder, popular] = await Promise.all([
+  const [catalog, backdrop, heroLines, heroOrder, popular, homeGap] = await Promise.all([
     loadPublicVehicles(),
     loadBackdropImage(),
     listHeroLines(),
     listHeroOrder(),
     listPopularVehicleSlugs(),
+    listHomeGap(),
   ]);
   const vehicles = pickPopularVehicles(catalog, popular);
   const groups = getGroups();
@@ -45,6 +46,7 @@ export default async function HomePage() {
           body: review.body,
         }))}
         hiddenReviewIds={hiddenReviewIds}
+        homeGap={homeGap}
       />
     </>
   );

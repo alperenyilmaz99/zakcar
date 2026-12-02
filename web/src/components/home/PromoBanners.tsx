@@ -86,7 +86,7 @@ export function PromoBanners({ slot = "hero" }: { slot?: PromoSlot }) {
     const pages = cardMax + 1;
     return (
       <section
-        className="bg-white py-12 sm:py-16"
+        className="bg-white pb-12 pt-2 sm:pb-16"
         aria-roledescription="carousel"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}

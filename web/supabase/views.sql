@@ -26,6 +26,8 @@ join public.vehicle_models vm on vm.id = fv.model_id
 left join public.offices o on o.id = fv.home_office_id
 left join public.vehicle_locations vl on vl.fleet_vehicle_id = fv.id;
 
+alter table public.rentals add column if not exists approved_at timestamptz;
+
 create or replace view public.v_rentals_board as
 select
   r.id,
@@ -47,7 +49,8 @@ select
   fv.fleet_code,
   vm.name as vehicle_name,
   po.name as pickup_office,
-  doff.name as dropoff_office
+  doff.name as dropoff_office,
+  r.approved_at
 from public.rentals r
 join public.customers c on c.id = r.customer_id
 join public.fleet_vehicles fv on fv.id = r.fleet_vehicle_id

@@ -29,7 +29,7 @@ export function SegmentSection() {
   }, []);
 
   return (
-    <section className="bg-white py-16 lg:py-20">
+    <section className="bg-white pb-6 pt-16 lg:pb-8 lg:pt-20">
       <div className="container-page">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl">

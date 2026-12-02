@@ -72,6 +72,7 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
   const [returnFlight, setReturnFlight] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [extras, setExtras] = useState<ExtraId[]>([]);
+  const [dropFeeOn, setDropFeeOn] = useState(false);
   const [extraPrices, setExtraPrices] = useState<ExtraPriceMap | null>(null);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
@@ -122,7 +123,12 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
     return rentalDays(start.toISOString(), end.toISOString());
   }, [startAt, endAt]);
   const deposit = depositForDays(days);
-  const dropFee = dropFeeFor(pickupCode, dropoffCode);
+  const istSelected = dropFeeFor(pickupCode, dropoffCode) > 0;
+  const dropFee = istSelected && dropFeeOn ? IST_DROP_FEE : 0;
+
+  useEffect(() => {
+    setDropFeeOn(istSelected);
+  }, [istSelected]);
   const daily = Number(dailyPrice.replace(",", ".")) || 0;
   const extrasTotal = extraAmount(extras, days, extraPrices ?? undefined);
 
@@ -168,16 +174,20 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
           returnFlight,
           customerNote,
           extraCodes: extras,
+          includeDropFee: istSelected && dropFeeOn,
           locale,
         }),
       });
       const json = (await res.json()) as { pnr?: string; mailSent?: boolean; error?: string };
       if (!res.ok || !json.pnr) throw new Error(json.error || "Rezervasyon açılamadı.");
       setCreatedPnr(json.pnr);
+      const mailed = email.trim();
       setNote(
-        json.mailSent
-          ? `${json.pnr} oluşturuldu. Onay e-postası müşteriye gönderildi.`
-          : `${json.pnr} oluşturuldu. Onay e-postası şu an gönderilemedi.`,
+        !mailed
+          ? `${json.pnr} oluşturuldu. E-posta girilmediği için onay maili gönderilmedi.`
+          : json.mailSent
+            ? `${json.pnr} oluşturuldu. Onay e-postası müşteriye gönderildi.`
+            : `${json.pnr} oluşturuldu. Onay e-postası şu an gönderilemedi.`,
       );
       onCreated(json.pnr);
       void savePdf(json.pnr);
@@ -190,6 +200,7 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
       setReturnFlight("");
       setCustomerNote("");
       setExtras([]);
+      setDropFeeOn(dropFeeFor(pickupCode, dropoffCode) > 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Rezervasyon açılamadı.");
     } finally {
@@ -214,7 +225,7 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold text-ink">Manuel rezervasyon</h2>
-          <p className="mt-1 text-sm text-ink-muted">Kayıt açılınca onay belgesi indirilir ve müşteriye e-posta gider.</p>
+          <p className="mt-1 text-sm text-ink-muted">Kayıt açılınca onay belgesi indirilir. E-posta girilmişse müşteriye de gider.</p>
         </div>
         <button type="button" className="btn-outline text-sm" onClick={() => setOpen((value) => !value)}>
           {open ? "Formu gizle" : "Yeni rezervasyon"}
@@ -232,8 +243,8 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
             <input required value={lastName} onChange={(event) => setLastName(event.target.value)} className="w-full rounded-xl border border-surface-border px-3 py-2.5" />
           </label>
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-ink">E-posta</span>
-            <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-surface-border px-3 py-2.5" />
+            <span className="mb-1.5 block font-medium text-ink">E-posta <span className="font-normal text-ink-muted">(isteğe bağlı)</span></span>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-surface-border px-3 py-2.5" />
           </label>
           <label className="block text-sm">
             <span className="mb-1.5 block font-medium text-ink">Telefon</span>
@@ -340,20 +351,26 @@ export function ManualReservationForm({ onCreated }: { onCreated: (pnr: string) 
                   </label>
                 );
               })}
-              <div
-                className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 text-sm ${
-                  dropFee > 0 ? "border-brand" : "border-surface-border"
-                }`}
-              >
-                <span>
-                  <span className="font-medium text-ink">Drop ücreti</span>
-                  <span className="mt-0.5 block text-xs text-ink-muted">
-                    {dropFee > 0
-                      ? `İstanbul Havalimanı alış veya bırakış · +${dropFee.toLocaleString("tr-TR")} TL`
-                      : `İstanbul Havalimanı alış veya bırakışta ${IST_DROP_FEE.toLocaleString("tr-TR")} TL`}
+              {istSelected ? (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm ${
+                    dropFeeOn ? "border-brand" : "border-surface-border"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={dropFeeOn}
+                    onChange={() => setDropFeeOn((value) => !value)}
+                    className="mt-0.5 h-4 w-4 accent-brand"
+                  />
+                  <span>
+                    <span className="font-medium text-ink">Drop ücreti</span>
+                    <span className="mt-0.5 block text-xs text-ink-muted">
+                      İstanbul Havalimanı alış veya bırakış · +{IST_DROP_FEE.toLocaleString("tr-TR")} TL
+                    </span>
                   </span>
-                </span>
-              </div>
+                </label>
+              ) : null}
             </div>
           </fieldset>
           <p className="text-sm text-ink-muted sm:col-span-2">

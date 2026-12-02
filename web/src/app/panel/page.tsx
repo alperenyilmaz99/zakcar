@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchFleet, fetchPanelStats, fetchRentals } from "@/lib/panel-api";
-import type { FleetVehicle, PanelStats, Rental } from "@/lib/panel-types";
+import { RentalDocumentList } from "@/components/panel/RentalDocumentList";
+import { ReservationApproval } from "@/components/panel/ReservationApproval";
+import { approveRental, fetchFleet, fetchPanelStats, fetchRentals, updateRentalStatus } from "@/lib/panel-api";
+import type { FleetVehicle, PanelStats, Rental, RentalDocumentKind } from "@/lib/panel-types";
 import {
   FleetStatusBadge,
   RentalStatusBadge,
@@ -17,6 +19,9 @@ export default function PanelDashboardPage() {
   const [rentals, setRentals] = useState<Rental[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,6 +56,41 @@ export default function PanelDashboardPage() {
         </p>
       </div>
     );
+  }
+
+  async function refreshRentals() {
+    const rows = await fetchRentals();
+    setRentals(rows.filter((item) => item.status === "aktif" || item.status === "bekliyor"));
+  }
+
+  async function cancelRental(rental: Rental) {
+    if (savingId) return;
+    setSavingId(rental.id);
+    setActionError(null);
+    try {
+      await updateRentalStatus(rental.id, "iptal");
+      if (approvingId === rental.id) setApprovingId(null);
+      await refreshRentals();
+    } catch (e) {
+      setActionError({ id: rental.id, message: e instanceof Error ? e.message : "İptal edilemedi" });
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function confirmRental(rental: Rental, files: Partial<Record<RentalDocumentKind, File>>) {
+    if (savingId) return;
+    setSavingId(rental.id);
+    setActionError(null);
+    try {
+      await approveRental(rental.id, files);
+      setApprovingId(null);
+      await refreshRentals();
+    } catch (e) {
+      setActionError({ id: rental.id, message: e instanceof Error ? e.message : "Onaylanamadı" });
+    } finally {
+      setSavingId(null);
+    }
   }
 
   const recent = [...fleet].sort(
@@ -108,25 +148,62 @@ export default function PanelDashboardPage() {
               <p className="px-4 py-8 text-center text-sm text-ink-muted">Henüz kiralama yok.</p>
             ) : (
               <ul className="divide-y divide-surface-border">
-                {rentals.slice(0, 6).map((r) => (
-                  <li key={r.id} className="px-4 py-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink">
-                          {r.customer.name}{" "}
-                          <span className="font-normal text-ink-muted">· {r.pnr}</span>
-                        </p>
-                        <p className="mt-0.5 truncate text-sm text-ink-muted">
-                          {r.vehicleName}
-                        </p>
-                        <p className="mt-1 text-xs text-ink-muted">
-                          {formatDateTime(r.startAt)} → {formatDateTime(r.endAt)}
-                        </p>
+                {rentals.slice(0, 6).map((r) => {
+                  const waiting = r.status === "bekliyor" && !r.approvedAt;
+                  const saving = savingId === r.id;
+                  return (
+                    <li key={r.id} className="px-4 py-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <Link href={`/panel/kiralamalar?pnr=${encodeURIComponent(r.pnr)}`} className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-ink">
+                            {r.customer.name}{" "}
+                            <span className="font-normal text-ink-muted">· {r.pnr}</span>
+                          </p>
+                          <p className="mt-0.5 truncate text-sm text-ink-muted">
+                            {r.vehicleName}
+                          </p>
+                          <p className="mt-1 text-xs text-ink-muted">
+                            {formatDateTime(r.startAt)} → {formatDateTime(r.endAt)}
+                          </p>
+                        </Link>
+                        <RentalStatusBadge status={r.status} approved={Boolean(r.approvedAt)} />
                       </div>
-                      <RentalStatusBadge status={r.status} />
-                    </div>
-                  </li>
-                ))}
+                      <RentalDocumentList documents={r.documents} />
+                      {waiting && approvingId === r.id ? (
+                        <div className="mt-3">
+                          <ReservationApproval
+                            saving={saving}
+                            onClose={() => setApprovingId(null)}
+                            onConfirm={(files) => void confirmRental(r, files)}
+                          />
+                        </div>
+                      ) : null}
+                      {waiting ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {approvingId === r.id ? null : (
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={() => setApprovingId(r.id)}
+                              className="btn-primary text-sm"
+                            >
+                              Onayla
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => void cancelRental(r)}
+                            className="btn-outline text-sm"
+                          >
+                            {saving ? "Kaydediliyor…" : "İptal et"}
+                          </button>
+                        </div>
+                      ) : null}
+                      {actionError?.id === r.id ? <p className="mt-2 text-sm text-rose-600">{actionError.message}</p> : null}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

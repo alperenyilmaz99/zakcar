@@ -175,10 +175,13 @@ create table if not exists public.rentals (
   flight_number text,
   notes text,
   created_by uuid references public.staff_profiles (id),
+  approved_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (end_at > start_at)
 );
+
+alter table public.rentals add column if not exists approved_at timestamptz;
 
 create index if not exists rentals_status_idx on public.rentals (status);
 create index if not exists rentals_vehicle_idx on public.rentals (fleet_vehicle_id);
@@ -351,7 +354,8 @@ select
   fv.fleet_code,
   vm.name as vehicle_name,
   po.name as pickup_office,
-  doff.name as dropoff_office
+  doff.name as dropoff_office,
+  r.approved_at
 from public.rentals r
 join public.customers c on c.id = r.customer_id
 join public.fleet_vehicles fv on fv.id = r.fleet_vehicle_id

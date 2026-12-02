@@ -1,6 +1,6 @@
 import { stripLocaleNote } from "@/lib/reservation-copy";
 import { createClient } from "@/lib/supabase/client";
-import type { FleetStatus, FleetVehicle, PanelStats, Rental, RentalStatus } from "@/lib/panel-types";
+import type { FleetStatus, FleetVehicle, PanelStats, Rental, RentalDocument, RentalDocumentKind, RentalStatus } from "@/lib/panel-types";
 import {
   DEFAULT_PROMOS,
   isMissingPromoTable,
@@ -50,6 +50,7 @@ type RentalRow = {
   vehicle_name: string;
   pickup_office: string | null;
   dropoff_office: string | null;
+  approved_at?: string | null;
 };
 
 type StatsRow = {
@@ -89,7 +90,7 @@ function mapFleet(row: FleetRow): FleetVehicle {
   };
 }
 
-function mapRental(row: RentalRow): Rental {
+function mapRental(row: RentalRow, approvedAt: string | null, documents: RentalDocument[]): Rental {
   return {
     id: row.id,
     pnr: row.pnr,
@@ -107,6 +108,8 @@ function mapRental(row: RentalRow): Rental {
     startAt: row.start_at,
     endAt: row.end_at,
     status: row.status,
+    approvedAt,
+    documents,
     dailyPrice: money(row.daily_price_try),
     totalPrice: money(row.total_price_try),
     deposit: money(row.deposit_try),
@@ -317,6 +320,29 @@ async function alignModelsWithFleet(): Promise<void> {
   );
 }
 
+const DOCUMENT_BUCKET = "rental-documents";
+const DOCUMENT_KINDS: RentalDocumentKind[] = ["identity", "license", "ticket"];
+
+function missingApprovalSchema(error: { code?: string; message?: string }) {
+  const message = error.message || "";
+  return (
+    error.code === "42P01" ||
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    error.code === "PGRST205" ||
+    message.includes("approved_at") ||
+    message.includes("rental_documents") ||
+    message.includes("rental-documents")
+  );
+}
+
+function approvalSchemaError(error: { message?: string }) {
+  if (missingApprovalSchema(error)) {
+    return new Error("Onay için Supabase SQL editöründe web/supabase/rental-approval.sql dosyasını bir kez çalıştırın.");
+  }
+  return new Error(error.message || "Rezervasyon onaylanamadı.");
+}
+
 export async function fetchRentals(): Promise<Rental[]> {
   const supabase = createClient();
   const { data, error } = await supabase
@@ -324,7 +350,70 @@ export async function fetchRentals(): Promise<Rental[]> {
     .select("*")
     .order("start_at", { ascending: false });
   if (error) throw error;
-  return ((data as RentalRow[]) || []).map(mapRental);
+  const rows = (data as RentalRow[]) || [];
+  const ids = rows.map((row) => row.id);
+  const approvals = new Map<string, string | null>();
+  const documents = new Map<string, RentalDocument[]>();
+  if (ids.length > 0) {
+    const approvalQuery = await supabase.from("rentals").select("id, approved_at").in("id", ids);
+    if (!approvalQuery.error) {
+      for (const row of (approvalQuery.data || []) as { id: string; approved_at: string | null }[]) {
+        approvals.set(row.id, row.approved_at);
+      }
+    } else if (!missingApprovalSchema(approvalQuery.error)) {
+      throw approvalQuery.error;
+    }
+    const documentQuery = await supabase
+      .from("rental_documents")
+      .select("rental_id, kind, storage_path")
+      .in("rental_id", ids);
+    if (!documentQuery.error) {
+      for (const row of (documentQuery.data || []) as { rental_id: string; kind: RentalDocumentKind; storage_path: string }[]) {
+        const list = documents.get(row.rental_id) || [];
+        list.push({ kind: row.kind, path: row.storage_path });
+        documents.set(row.rental_id, list);
+      }
+    } else if (!missingApprovalSchema(documentQuery.error)) {
+      throw documentQuery.error;
+    }
+  }
+  return rows.map((row) =>
+    mapRental(row, approvals.get(row.id) ?? row.approved_at ?? null, documents.get(row.id) || []),
+  );
+}
+
+export async function approveRental(id: string, files: Partial<Record<RentalDocumentKind, File>>): Promise<void> {
+  const supabase = createClient();
+  for (const kind of DOCUMENT_KINDS) {
+    const file = files[kind];
+    if (!file) continue;
+    if (file.size > 8 * 1024 * 1024) throw new Error("Her belge en fazla 8 MB olabilir.");
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const path = `${id}/${kind}-${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(path, file, {
+      contentType: file.type || undefined,
+      upsert: false,
+    });
+    if (uploadError) throw approvalSchemaError(uploadError);
+    const { error: rowError } = await supabase.from("rental_documents").upsert(
+      { rental_id: id, kind, storage_path: path },
+      { onConflict: "rental_id,kind" },
+    );
+    if (rowError) throw approvalSchemaError(rowError);
+  }
+  const { error } = await supabase
+    .from("rentals")
+    .update({ approved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "bekliyor");
+  if (error) throw approvalSchemaError(error);
+}
+
+export async function rentalDocumentUrl(path: string): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(path, 60 * 10);
+  if (error || !data?.signedUrl) throw new Error(error?.message || "Belge açılamadı.");
+  return data.signedUrl;
 }
 
 export async function fetchPanelStats(): Promise<PanelStats> {

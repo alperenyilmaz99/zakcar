@@ -25,12 +25,17 @@ export function FleetStatusBadge({ status }: { status: FleetStatus }) {
   );
 }
 
-export function RentalStatusBadge({ status }: { status: string }) {
+export function RentalStatusBadge({ status, approved = false }: { status: string; approved?: boolean }) {
+  const confirmed = status === "bekliyor" && approved;
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${RENTAL_COLORS[status] ?? "bg-surface-soft text-ink-muted ring-surface-border"}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+        confirmed
+          ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
+          : (RENTAL_COLORS[status] ?? "bg-surface-soft text-ink-muted ring-surface-border")
+      }`}
     >
-      {RENTAL_STATUS_LABEL[status] ?? status}
+      {confirmed ? "Onaylandı" : (RENTAL_STATUS_LABEL[status] ?? status)}
     </span>
   );
 }

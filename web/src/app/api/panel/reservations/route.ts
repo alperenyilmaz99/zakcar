@@ -100,6 +100,7 @@ type ManualBody = {
   returnFlight?: string;
   customerNote?: string;
   extraCodes?: string[];
+  includeDropFee?: boolean;
   locale?: string;
 };
 
@@ -137,7 +138,7 @@ export async function POST(req: Request) {
   if (firstName.length < 2 || lastName.length < 2) {
     return NextResponse.json({ error: "Ad ve soyad gerekli." }, { status: 400 });
   }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return NextResponse.json({ error: "Geçerli bir e-posta girin." }, { status: 400 });
   }
   if (!key) return NextResponse.json({ error: "Geçerli bir telefon girin." }, { status: 400 });
@@ -224,13 +225,20 @@ export async function POST(req: Request) {
   if (customerReadError) return NextResponse.json({ error: customerReadError.message }, { status: 400 });
 
   let customerId = existing?.id as string | undefined;
-  const customerPatch = {
+  const customerPatch: {
+    full_name: string;
+    phone: string;
+    email?: string | null;
+    phone_key: string;
+    birth_date: string | null;
+  } = {
     full_name: fullName,
     phone,
-    email,
     phone_key: key,
     birth_date: birthDate || null,
   };
+  if (email) customerPatch.email = email;
+  else if (!customerId) customerPatch.email = null;
   if (customerId) {
     const { error: updateError } = await staff.supabase.from("customers").update(customerPatch).eq("id", customerId);
     if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
@@ -250,12 +258,13 @@ export async function POST(req: Request) {
   const daily = Math.round(dailyInput * 100) / 100;
   const deposit = depositForDays(days);
   const extras = sanitizeExtraCodes(body.extraCodes);
-  const dropFee = dropFeeFor(pickupCode, dropoffCode);
+  const officeDrop = dropFeeFor(pickupCode, dropoffCode);
+  const dropFee = body.includeDropFee === false || officeDrop === 0 ? 0 : officeDrop;
   const extraPrices = await listExtraPrices();
   const total = Math.round((daily * days + extraAmount(extras, days, extraPrices) + dropFee) * 100) / 100;
   const locale = docLocale(body.locale);
   const notes = withLocaleNote(
-    ["Panelden oluşturuldu", ...extras.map((id) => EXTRA_NOTE[id])].filter(Boolean).join(" · "),
+    ["Panelden oluşturuldu", ...extras.map((id) => EXTRA_NOTE[id]), dropFee > 0 ? "Drop ücreti" : ""].filter(Boolean).join(" · "),
     locale,
   );
   const rentalBase = {
@@ -307,14 +316,16 @@ export async function POST(req: Request) {
     flightNumber: flight || null,
     notes,
   };
-  const mailSent = await sendReservationConfirmation({
-    reservation,
-    email,
-    customer: { firstName, lastName, phone, birthDate: birthDate || undefined },
-    modelSlug: model.slug,
-    extraCodes: extras,
-    locale,
-  });
+  const mailSent = email
+    ? await sendReservationConfirmation({
+        reservation,
+        email,
+        customer: { firstName, lastName, phone, birthDate: birthDate || undefined },
+        modelSlug: model.slug,
+        extraCodes: extras,
+        locale,
+      })
+    : false;
 
   return NextResponse.json({ ...reservation, mailSent });
 }

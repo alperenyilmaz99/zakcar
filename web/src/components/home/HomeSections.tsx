@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { AirportCards } from "@/components/home/AirportCards";
+import { HomeIntro } from "@/components/home/HomeIntro";
 import { PopularSlider } from "@/components/home/PopularSlider";
 import { PromoBanners } from "@/components/home/PromoBanners";
 import { SegmentSection } from "@/components/home/SegmentSection";
 import { HomeFaq } from "@/components/faq/HomeFaq";
 import { HomeTail, type HomePost } from "@/components/home/HomeTail";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
+import type { HomeGapCopy } from "@/lib/home-gap";
 import type { Vehicle } from "@/lib/types";
 
 export function HomeSections({
@@ -17,6 +19,7 @@ export function HomeSections({
   posts,
   savedReviews,
   hiddenReviewIds,
+  homeGap,
 }: {
   vehicles: Vehicle[];
   brands: string[];
@@ -24,6 +27,7 @@ export function HomeSections({
   posts: HomePost[];
   savedReviews: { id: string; author: string; location: string; body: string }[];
   hiddenReviewIds: string[];
+  homeGap: HomeGapCopy | null;
 }) {
   const { t } = usePrefs();
 
@@ -62,6 +66,8 @@ export function HomeSections({
       <AirportCards />
 
       <SegmentSection />
+
+      <HomeIntro copy={homeGap} />
 
       <PromoBanners slot="mid" />
 

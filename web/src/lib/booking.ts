@@ -35,6 +35,7 @@ export type ReservationInput = {
   birthDate?: string;
   licenseYears?: string;
   extraCodes?: string[];
+  includeDropFee?: boolean;
   couponCode?: string;
   locale?: string;
 };

@@ -549,14 +549,13 @@ function istanbulParts(date: Date, intl: string): IstanbulStamp {
     hour: "2-digit",
     minute: "2-digit",
     weekday: "long",
-    hourCycle: "h23",
   }).formatToParts(date)) {
     if (part.type !== "literal") map[part.type] = part.value;
   }
   const weekday = map.weekday || "";
   return {
     date: `${map.day}/${map.month}/${map.year}`,
-    time: `${map.hour}:${map.minute}`,
+    time: map.dayPeriod ? `${map.hour}:${map.minute} ${map.dayPeriod}` : `${map.hour}:${map.minute}`,
     weekday: weekday ? weekday.charAt(0).toLocaleUpperCase(intl) + weekday.slice(1) : "",
     year: map.year || String(date.getFullYear()),
   };

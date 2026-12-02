@@ -167,16 +167,31 @@ create table if not exists public.rentals (
   flight_number text,
   notes text,
   created_by uuid references public.staff_profiles (id),
+  approved_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (end_at > start_at)
 );
+
+alter table public.rentals add column if not exists approved_at timestamptz;
 
 create index if not exists rentals_status_idx on public.rentals (status);
 create index if not exists rentals_vehicle_idx on public.rentals (fleet_vehicle_id);
 create index if not exists rentals_customer_idx on public.rentals (customer_id);
 create index if not exists rentals_start_idx on public.rentals (start_at);
 create index if not exists rentals_end_idx on public.rentals (end_at);
+
+create table if not exists public.rental_documents (
+  id uuid primary key default gen_random_uuid(),
+  rental_id uuid not null references public.rentals (id) on delete cascade,
+  kind text not null,
+  storage_path text not null,
+  created_at timestamptz not null default now(),
+  constraint rental_documents_kind_check check (kind in ('identity', 'license', 'ticket')),
+  constraint rental_documents_rental_kind_key unique (rental_id, kind)
+);
+
+create index if not exists rental_documents_rental_idx on public.rental_documents (rental_id);
 
 -- ---------------------------------------------------------------------------
 -- updated_at tetikleyicisi
@@ -343,7 +358,8 @@ select
   fv.fleet_code,
   vm.name as vehicle_name,
   po.name as pickup_office,
-  doff.name as dropoff_office
+  doff.name as dropoff_office,
+  r.approved_at
 from public.rentals r
 join public.customers c on c.id = r.customer_id
 join public.fleet_vehicles fv on fv.id = r.fleet_vehicle_id
@@ -433,6 +449,14 @@ create policy staff_all_location_history on public.vehicle_location_history
 
 drop policy if exists staff_all_customers on public.customers;
 create policy staff_all_customers on public.customers
+  for all to authenticated
+  using (public.is_staff())
+  with check (public.is_staff());
+
+alter table public.rental_documents enable row level security;
+
+drop policy if exists rental_documents_staff on public.rental_documents;
+create policy rental_documents_staff on public.rental_documents
   for all to authenticated
   using (public.is_staff())
   with check (public.is_staff());

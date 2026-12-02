@@ -8,7 +8,7 @@ import { formatDate, formatTime, useSearch } from "@/hooks/useSearch";
 import { useCustomer } from "@/hooks/useCustomer";
 import { vehicleImagePath } from "@/lib/data";
 import { applyPercent, normalizeCouponCode } from "@/lib/coupon-math";
-import { EXTRA_OPTIONS, depositForDays, dropFeeFor, extraAmount, includedKm, minimumRentalDays, rentalDays, type ExtraId } from "@/lib/extras";
+import { EXTRA_OPTIONS, IST_DROP_FEE, depositForDays, dropFeeFor, extraAmount, includedKm, minimumRentalDays, rentalDays, type ExtraId } from "@/lib/extras";
 import type { ExtraPriceMap } from "@/lib/extra-prices";
 import { parseTryAmount, specLabel } from "@/lib/i18n";
 import { formatTryAmount } from "@/lib/format";
@@ -80,6 +80,7 @@ export default function RezervasyonClient() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [extras, setExtras] = useState<ExtraId[]>([]);
+  const [dropFeeOn, setDropFeeOn] = useState(false);
   const [extraPrices, setExtraPrices] = useState<ExtraPriceMap | null>(null);
   const [licenseYears, setLicenseYears] = useState("");
   const [arrivalFlight, setArrivalFlight] = useState("");
@@ -118,7 +119,8 @@ export default function RezervasyonClient() {
   const days = rentalDays(search.from, search.to);
   const daily = vehicle ? parseTryAmount(vehicle.price) : 0;
   const deposit = depositForDays(days);
-  const dropFee = dropFeeFor(pickupId, dropId);
+  const istSelected = dropFeeFor(pickupId, dropId) > 0;
+  const dropFee = istSelected && dropFeeOn ? IST_DROP_FEE : 0;
   const minDays = minimumRentalDays(pickupId, dropId);
   const tooShort = days < minDays;
   const extrasTotal = extraAmount(extras, days, extraPrices ?? undefined);
@@ -126,6 +128,10 @@ export default function RezervasyonClient() {
   const priced = coupon ? applyPercent(subtotal, coupon.percent) : { discount: 0, total: subtotal };
   const total = priced.total + dropFee;
   const km = includedKm(days);
+
+  useEffect(() => {
+    setDropFeeOn(istSelected);
+  }, [istSelected]);
 
   function goBack() {
     if (step > 0) {
@@ -300,6 +306,7 @@ export default function RezervasyonClient() {
           returnFlight,
           customerNote,
           extraCodes: extras,
+          includeDropFee: istSelected && dropFeeOn,
           couponCode,
           locale,
         }),
@@ -641,6 +648,25 @@ export default function RezervasyonClient() {
                     </label>
                   );
                 })}
+                {istSelected ? (
+                  <label
+                    className={`flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 shadow-card ${
+                      dropFeeOn ? "border-brand" : "border-surface-border"
+                    }`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink">{t("book.dropFee")}</span>
+                      <span className="mt-1 block font-display text-lg font-bold text-brand">+ {money(IST_DROP_FEE)}</span>
+                      <span className="mt-2 block text-xs leading-relaxed text-ink-muted">{t("book.dropFeeDesc")}</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={dropFeeOn}
+                      onChange={() => setDropFeeOn((value) => !value)}
+                      className="mt-1 h-5 w-5 shrink-0 accent-brand"
+                    />
+                  </label>
+                ) : null}
               </div>
             </section>
 

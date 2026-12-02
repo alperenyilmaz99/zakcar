@@ -84,20 +84,23 @@ export async function POST(req: Request) {
   }
 
   const dayCount = rentalDays(body.startAt, body.endAt);
-  const dropFee = dropFeeFor(body.pickupCode, body.dropoffCode);
+  const officeDrop = dropFeeFor(body.pickupCode, body.dropoffCode);
+  const dropFee = body.includeDropFee === false ? 0 : officeDrop;
   const prices = await listExtraPrices();
+  let totalPrice = reservationTotalWithExtras({
+    storedTotal: Number(reservation.totalPrice || 0),
+    daily: Number(reservation.dailyPrice || 0),
+    days: dayCount,
+    extras,
+    dropFee: officeDrop,
+    couponPercent,
+    prices,
+  });
+  if (dropFee === 0 && officeDrop > 0) totalPrice = Math.round((totalPrice - officeDrop) * 100) / 100;
   reservation = {
     ...reservation,
     deposit: depositForDays(dayCount),
-    totalPrice: reservationTotalWithExtras({
-      storedTotal: Number(reservation.totalPrice || 0),
-      daily: Number(reservation.dailyPrice || 0),
-      days: dayCount,
-      extras,
-      dropFee,
-      couponPercent,
-      prices,
-    }),
+    totalPrice,
   };
 
   const mailSent = await sendReservationConfirmation({

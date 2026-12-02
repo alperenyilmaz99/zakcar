@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BlogBlock } from "@/lib/blog-types";
 import type { HeroLine, SiteReview, StoredPost } from "@/lib/content-types";
 import { DEFAULT_FOOTER_SERVICES, isFooterService, type FooterService } from "@/lib/footer-services";
+import { normalizeHomeGap, type HomeGapCopy } from "@/lib/home-gap";
 import { normalizeExtraPrices, type ExtraPriceMap } from "@/lib/extra-prices";
 import { heroSlideOrder } from "@/lib/hero-order";
 import { normalizePopularSlugs } from "@/lib/popular-vehicles";
@@ -24,6 +25,8 @@ type Store = {
   extraPrices: ExtraPriceMap | null;
   footerServicesConfigured: boolean;
   footerServices: FooterService[];
+  homeGapConfigured: boolean;
+  homeGap: HomeGapCopy | null;
 };
 
 const COVER_IMAGES = [
@@ -57,6 +60,8 @@ function emptyStore(): Store {
     extraPrices: null,
     footerServicesConfigured: false,
     footerServices: [],
+    homeGapConfigured: false,
+    homeGap: null,
   };
 }
 
@@ -80,6 +85,8 @@ export function readContentFile(): Store {
       footerServices: Array.isArray(parsed.footerServices)
         ? parsed.footerServices.filter(isFooterService).map((item) => ({ ...item, body: item.body || "" }))
         : [],
+      homeGapConfigured: parsed.homeGapConfigured === true,
+      homeGap: normalizeHomeGap(parsed.homeGap),
     };
   } catch {
     return emptyStore();
@@ -659,6 +666,99 @@ export async function saveFooterServices(
 
   if (!wroteFile && !wroteRemote) {
     throw new Error("Hizmet kaydedilemedi. Supabase SQL Editor’da web/supabase/footer-services.sql dosyasını bir kez çalıştırın.");
+  }
+  if (wroteFile && wroteRemote) return "both";
+  return wroteRemote ? "supabase" : "file";
+}
+
+const HOME_GAP_ID = "tr";
+
+function mapHomeGapRow(row: {
+  title?: string | null;
+  p1?: string | null;
+  p2?: string | null;
+  lead?: string | null;
+  close?: string | null;
+  items?: unknown;
+}): HomeGapCopy | null {
+  return normalizeHomeGap({
+    title: row.title || "",
+    p1: row.p1 || "",
+    p2: row.p2 || "",
+    lead: row.lead || "",
+    close: row.close || "",
+    items: row.items,
+  });
+}
+
+async function remoteHomeGap(): Promise<HomeGapCopy | null | undefined> {
+  if (!hasServerSupabase()) return undefined;
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from("site_home_gap").select("*").eq("id", HOME_GAP_ID).maybeSingle();
+  if (error) {
+    if (missingTable(error)) return undefined;
+    throw new Error(error.message);
+  }
+  if (!data) return null;
+  return mapHomeGapRow(data as { title?: string | null; p1?: string | null; p2?: string | null; lead?: string | null; close?: string | null; items?: unknown });
+}
+
+export async function listHomeGap(): Promise<HomeGapCopy | null> {
+  const remote = await remoteHomeGap();
+  if (remote) return remote;
+  const file = readContentFile();
+  if (file.homeGapConfigured && file.homeGap) return file.homeGap;
+  return null;
+}
+
+export async function saveHomeGap(
+  input: unknown,
+  staff?: SupabaseClient | null,
+): Promise<"both" | "file" | "supabase"> {
+  const next = normalizeHomeGap(input);
+  if (!next) throw new Error("Başlık en az 8, ilk paragraf en az 20 karakter olmalı.");
+  const store = readContentFile();
+  store.homeGapConfigured = true;
+  store.homeGap = next;
+  const wroteFile = writeContentFile(store);
+
+  let wroteRemote = false;
+  if (staff) {
+    const { error } = await staff.from("site_home_gap").upsert({
+      id: HOME_GAP_ID,
+      title: next.title,
+      p1: next.p1,
+      p2: next.p2,
+      lead: next.lead,
+      close: next.close,
+      items: next.items,
+    });
+    if (error && !missingTable(error)) throw new Error(error.message);
+    wroteRemote = !error;
+  }
+
+  if (!wroteFile && !wroteRemote) {
+    throw new Error("Metin kaydedilemedi. Supabase SQL Editor’da web/supabase/home-gap.sql dosyasını bir kez çalıştırın.");
+  }
+  if (wroteFile && wroteRemote) return "both";
+  return wroteRemote ? "supabase" : "file";
+}
+
+export async function resetHomeGap(staff?: SupabaseClient | null): Promise<"both" | "file" | "supabase"> {
+  const store = readContentFile();
+  store.homeGapConfigured = false;
+  store.homeGap = null;
+  const wroteFile = writeContentFile(store);
+
+  let wroteRemote = false;
+  if (staff) {
+    const { error } = await staff.from("site_home_gap").delete().eq("id", HOME_GAP_ID);
+    if (error && !missingTable(error)) throw new Error(error.message);
+    wroteRemote = !error;
+  }
+
+  if (!wroteFile && !wroteRemote) {
+    throw new Error("Metin sıfırlanamadı. Supabase SQL Editor’da web/supabase/home-gap.sql dosyasını bir kez çalıştırın.");
   }
   if (wroteFile && wroteRemote) return "both";
   return wroteRemote ? "supabase" : "file";

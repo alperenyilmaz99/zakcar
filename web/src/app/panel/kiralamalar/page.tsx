@@ -1,9 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ManualReservationForm } from "@/components/panel/ManualReservationForm";
-import { downloadReservationPdf, fetchRentals, updateRentalStatus } from "@/lib/panel-api";
+import { RentalDocumentList } from "@/components/panel/RentalDocumentList";
+import { ReservationApproval } from "@/components/panel/ReservationApproval";
+import { approveRental, downloadReservationPdf, fetchRentals, updateRentalStatus } from "@/lib/panel-api";
+import type { RentalDocumentKind } from "@/lib/panel-types";
 import { stripLocaleNote } from "@/lib/reservation-copy";
 import { RENTAL_STATUS_LABEL } from "@/lib/panel-data";
 import type { Rental } from "@/lib/panel-types";
@@ -27,7 +30,21 @@ function RentalsInner() {
   const [actionError, setActionError] = useState("");
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const detailRef = useRef<HTMLElement>(null);
+
+  function revealDetail(id: string) {
+    setSelected(id);
+    setApproving(false);
+    requestAnimationFrame(() => {
+      const node = detailRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const visible = rect.top >= 0 && rect.top < window.innerHeight - 80;
+      if (!visible) node.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +66,9 @@ function RentalsInner() {
   useEffect(() => {
     if (!pnrQuery) return;
     const match = rentals.find((rental) => rental.pnr.toLowerCase() === pnrQuery.toLowerCase());
-    if (match) setSelected(match.id);
+    if (match) revealDetail(match.id);
+    // revealDetail only selects the matching reservation and scrolls its detail into view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pnrQuery, rentals]);
 
   const list = useMemo(() => {
@@ -72,11 +91,11 @@ function RentalsInner() {
 
   async function changeStatus(status: Rental["status"]) {
     if (!detail || saving) return;
-    if (status === "iptal" && !window.confirm(`${detail.pnr} iptal edilsin mi?`)) return;
     setSaving(true);
     setActionError("");
     try {
       await updateRentalStatus(detail.id, status);
+      setApproving(false);
       setRentals(await fetchRentals());
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Güncellenemedi");
@@ -85,18 +104,36 @@ function RentalsInner() {
     }
   }
 
+  async function confirmApproval(files: Partial<Record<RentalDocumentKind, File>>) {
+    if (!detail || saving) return;
+    setSaving(true);
+    setActionError("");
+    try {
+      await approveRental(detail.id, files);
+      setApproving(false);
+      setRentals(await fetchRentals());
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Onaylanamadı");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const waiting = detail?.status === "bekliyor" && !detail.approvedAt;
   const actions: Array<{ status: Rental["status"]; label: string }> =
-    detail?.status === "bekliyor"
-      ? [
-          { status: "aktif", label: "Teslim et" },
-          { status: "iptal", label: "İptal et" },
-        ]
-      : detail?.status === "aktif"
+    waiting
+      ? [{ status: "iptal", label: "İptal et" }]
+      : detail?.status === "bekliyor"
         ? [
-            { status: "tamamlandi", label: "İade alındı" },
+            { status: "aktif", label: "Teslim et" },
             { status: "iptal", label: "İptal et" },
           ]
-        : [];
+        : detail?.status === "aktif"
+          ? [
+              { status: "tamamlandi", label: "İade alındı" },
+              { status: "iptal", label: "İptal et" },
+            ]
+          : [];
 
   if (loading) return <p className="text-sm text-ink-muted">Yükleniyor…</p>;
   if (error) {
@@ -121,7 +158,7 @@ function RentalsInner() {
             .then((rows) => {
               setRentals(rows);
               const match = rows.find((rental) => rental.pnr === pnr);
-              if (match) setSelected(match.id);
+              if (match) revealDetail(match.id);
             })
             .catch((err: unknown) => {
               setActionError(err instanceof Error ? err.message : "Liste yenilenemedi");
@@ -163,7 +200,7 @@ function RentalsInner() {
                 <li key={r.id}>
                   <button
                     type="button"
-                    onClick={() => setSelected(r.id)}
+                    onClick={() => revealDetail(r.id)}
                     className={`flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition ${
                       active ? "bg-brand-light" : "hover:bg-surface-soft/80"
                     }`}
@@ -180,7 +217,7 @@ function RentalsInner() {
                         {formatDateTime(r.startAt)} → {formatDateTime(r.endAt)}
                       </p>
                     </div>
-                    <RentalStatusBadge status={r.status} />
+                    <RentalStatusBadge status={r.status} approved={Boolean(r.approvedAt)} />
                   </button>
                 </li>
               );
@@ -191,7 +228,10 @@ function RentalsInner() {
           </ul>
         </div>
 
-        <aside className="rounded-2xl border border-surface-border bg-white p-5 lg:col-span-2">
+        <aside
+          ref={detailRef}
+          className="rounded-2xl border border-surface-border bg-white p-5 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
+        >
           {detail ? (
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-2">
@@ -200,7 +240,7 @@ function RentalsInner() {
                   <h2 className="mt-1 font-display text-xl font-bold text-ink">{detail.customer.name}</h2>
                   <p className="font-mono text-sm text-ink-muted">{detail.pnr}</p>
                 </div>
-                <RentalStatusBadge status={detail.status} />
+                <RentalStatusBadge status={detail.status} approved={Boolean(detail.approvedAt)} />
               </div>
               <dl className="space-y-3 text-sm">
                 <div>
@@ -263,7 +303,16 @@ function RentalsInner() {
                   <div className="rounded-xl bg-surface-soft px-3 py-2 text-ink-muted">{stripLocaleNote(detail.notes)}</div>
                 ) : null}
               </dl>
+              <RentalDocumentList documents={detail.documents} />
+              {waiting && approving ? (
+                <ReservationApproval saving={saving} onClose={() => setApproving(false)} onConfirm={(files) => void confirmApproval(files)} />
+              ) : null}
               <div className="flex flex-wrap gap-2">
+                {waiting && !approving ? (
+                  <button type="button" disabled={saving} onClick={() => setApproving(true)} className="btn-primary text-sm">
+                    Rezervasyonu onayla
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   disabled={downloading}

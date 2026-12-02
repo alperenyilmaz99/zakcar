@@ -12,12 +12,15 @@ import {
   listFooterServices,
   listHeroLines,
   listHeroOrder,
+  listHomeGap,
   listReviews,
   saveGeneratedPost,
   saveGeneratedReview,
   saveFooterServices,
   saveHeroLine,
   saveHeroOrder,
+  resetHomeGap,
+  saveHomeGap,
   listPopularVehicleSlugs,
   savePopularVehicleSlugs,
 } from "@/lib/generated-content";
@@ -25,6 +28,7 @@ import { heroSlideOrder } from "@/lib/hero-order";
 import { pickPopularVehicles } from "@/lib/popular-vehicles";
 import { loadPublicVehicles } from "@/lib/public-vehicles";
 import type { FooterService } from "@/lib/footer-services";
+import { builtinHomeGap } from "@/lib/home-gap";
 import { HOME_REVIEW_CARDS } from "@/lib/home-reviews";
 import { bearerToken, createServerSupabase } from "@/lib/supabase/server";
 
@@ -129,6 +133,7 @@ export async function GET(req: Request) {
     const footerServices = await listFooterServices();
     const catalog = await loadPublicVehicles();
     const storedPopular = await listPopularVehicleSlugs();
+    const homeGap = await listHomeGap();
     const popular = pickPopularVehicles(catalog, storedPopular);
     const vehicleChoices = catalog.map((vehicle) => ({
       slug: vehicle.slug,
@@ -142,6 +147,7 @@ export async function GET(req: Request) {
       footerServices: footerServices.items,
       popularVehicles: { configured: storedPopular.configured, slugs: popular.map((vehicle) => vehicle.slug) },
       vehicleChoices,
+      homeGap: { configured: Boolean(homeGap), copy: homeGap || builtinHomeGap() },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "İçerik okunamadı.";
@@ -173,6 +179,7 @@ export async function POST(req: Request) {
     tag?: string;
     pill?: boolean;
     href?: string;
+    copy?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -294,6 +301,16 @@ export async function POST(req: Request) {
       const slugs = Array.isArray(body.slugs) ? body.slugs.filter((item): item is string => typeof item === "string") : [];
       const catalog = (await loadPublicVehicles()).map((vehicle) => vehicle.slug);
       const stored = await savePopularVehicleSlugs(slugs, catalog, staff);
+      return NextResponse.json({ stored });
+    }
+
+    if (body.kind === "home-gap") {
+      const stored = await saveHomeGap(body.copy, staff);
+      return NextResponse.json({ stored });
+    }
+
+    if (body.kind === "home-gap-reset") {
+      const stored = await resetHomeGap(staff);
       return NextResponse.json({ stored });
     }
 

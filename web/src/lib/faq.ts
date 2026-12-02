@@ -133,11 +133,11 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           ar: "هل يمكن التأجير بدون بطاقة ائتمان؟",
         },
         a: {
-          tr: "Evet. Nakit veya banka kartıyla kiralama yapılabilir. Rezervasyon ücretsizdir; ödemeyi araç tesliminde alırsınız. Depozito seçenekleri teslim sırasında netleştirilir.",
-          en: "Yes. You can pay with cash or a debit card. Booking is free; payment is at pickup. Deposit options are confirmed when you collect the car.",
-          de: "Ja. Zahlung bar oder per Debitkarte ist möglich. Die Reservierung ist kostenlos; Zahlung bei der Übergabe. Die Kaution klären wir bei der Abholung.",
-          ru: "Да. Можно наличными или дебетовой картой. Бронь бесплатная, оплата при выдаче. Депозит уточняется при получении.",
-          ar: "نعم. يمكن الدفع نقداً أو ببطاقة خصم. الحجز مجاني والدفع عند الاستلام. خيارات التأمين تُوضَّح عند التسليم.",
+          tr: "Evet. Kredi kartı gerekmeden nakit veya banka kartı ile kiralama yapabilirsiniz. Rezervasyon ücretsizdir; ödemeyi araç tesliminde gerçekleştirirsiniz.",
+          en: "Yes. You can rent with cash or a debit card, and a credit card is not required. The reservation is free; you pay when the car is handed over.",
+          de: "Ja. Sie können ohne Kreditkarte bar oder mit Bankkarte mieten. Die Reservierung ist kostenlos; die Zahlung erfolgt bei der Fahrzeugübergabe.",
+          ru: "Да. Арендовать можно без кредитной карты, наличными или дебетовой картой. Бронь бесплатная; оплату принимаем при выдаче автомобиля.",
+          ar: "نعم. يمكنكم التأجير بدون بطاقة ائتمان، نقداً أو ببطاقة بنكية. الحجز مجاني، والدفع عند تسليم السيارة.",
         },
       },
       {

@@ -21,6 +21,13 @@ export type FleetVehicle = {
 
 export type RentalStatus = "aktif" | "bekliyor" | "tamamlandi" | "iptal";
 
+export type RentalDocumentKind = "identity" | "license" | "ticket";
+
+export type RentalDocument = {
+  kind: RentalDocumentKind;
+  path: string;
+};
+
 export type Rental = {
   id: string;
   pnr: string;
@@ -38,6 +45,8 @@ export type Rental = {
   startAt: string;
   endAt: string;
   status: RentalStatus;
+  approvedAt: string | null;
+  documents: RentalDocument[];
   dailyPrice: string;
   totalPrice: string;
   deposit: string;

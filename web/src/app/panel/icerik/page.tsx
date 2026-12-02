@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HOME_GAP_ITEM_LIMIT, type HomeGapCopy } from "@/lib/home-gap";
 import { STOCK_HERO, heroSlideOrder } from "@/lib/hero-order";
 import { createClient } from "@/lib/supabase/client";
 
@@ -32,6 +33,7 @@ type ContentResponse = {
   footerServices?: PanelFooterService[];
   popularVehicles?: { configured: boolean; slugs: string[] };
   vehicleChoices?: { slug: string; name: string }[];
+  homeGap?: { configured: boolean; copy: HomeGapCopy };
   error?: string;
 };
 type GenerateResponse = { error?: string; stored?: "file" | "supabase" | "both" };
@@ -80,6 +82,8 @@ export default function PanelContentPage() {
   const [popularConfigured, setPopularConfigured] = useState(false);
   const [vehicleChoices, setVehicleChoices] = useState<{ slug: string; name: string }[]>([]);
   const [popularPick, setPopularPick] = useState("");
+  const [gap, setGap] = useState<HomeGapCopy | null>(null);
+  const [gapConfigured, setGapConfigured] = useState(false);
   const [serviceLabel, setServiceLabel] = useState("");
   const [serviceHref, setServiceHref] = useState("");
   const [serviceBody, setServiceBody] = useState("");
@@ -113,6 +117,8 @@ export default function PanelContentPage() {
     setPopularSlugs(data.popularVehicles?.slugs || []);
     setPopularConfigured(data.popularVehicles?.configured === true);
     setVehicleChoices(data.vehicleChoices || []);
+    if (data.homeGap?.copy) setGap(data.homeGap.copy);
+    setGapConfigured(data.homeGap?.configured === true);
   }, []);
 
   useEffect(() => {
@@ -258,6 +264,56 @@ export default function PanelContentPage() {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Popüler araçlar kaydedilemedi");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveGap = async () => {
+    if (!gap) return;
+    setBusy("home-gap");
+    setError("");
+    setNote("");
+    try {
+      const token = await staffToken();
+      const res = await fetch("/api/panel/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ kind: "home-gap", copy: gap }),
+      });
+      const payload = (await res.json()) as { error?: string; stored?: string };
+      if (!res.ok) throw new Error(payload.error || "Metin kaydedilemedi");
+      setNote(
+        payload.stored === "file"
+          ? "Metin yerel dosyaya yazıldı. Canlı sitede kalması için supabase/home-gap.sql dosyasını SQL Editor’da bir kez çalıştırın."
+          : "Anasayfa metni güncellendi.",
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Metin kaydedilemedi");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const resetGap = async () => {
+    if (!window.confirm("Hazır Türkçe metne dönülsün mü? Yazdığınız metin silinir.")) return;
+    setBusy("home-gap");
+    setError("");
+    setNote("");
+    try {
+      const token = await staffToken();
+      const res = await fetch("/api/panel/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ kind: "home-gap-reset" }),
+      });
+      const payload = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(payload.error || "Metin sıfırlanamadı");
+      setNote("Hazır metne dönüldü.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Metin sıfırlanamadı");
     } finally {
       setBusy(null);
     }
@@ -433,7 +489,7 @@ export default function PanelContentPage() {
     <div>
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">İçerik</h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-        Anasayfa cümleleri, popüler araçlar, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
+        Anasayfa cümleleri, segment altındaki metin, popüler araçlar, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
       </p>
 
       <form
@@ -577,6 +633,119 @@ export default function PanelContentPage() {
           <p className="text-sm text-ink-muted">Popüler şeritte araç yok.</p>
         )}
       </section>
+
+      {gap ? (
+        <form
+          className="card mt-6 grid gap-3 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveGap();
+          }}
+        >
+          <h2 className="font-display text-lg font-semibold text-ink">Segment altı metin</h2>
+          <p className="text-sm text-ink-muted">
+            Araç segmentlerinin altındaki yazı. Kaydettiğiniz metin Türkçe sitede görünür. Diğer diller hazır çeviriyi kullanır. Vurgu için kelimenin iki yanına ** koyun.
+          </p>
+          <p className="text-sm text-ink-muted">{gapConfigured ? "Panel metni yayında." : "Hazır metin yayında. Kaydedince bu yazı onun yerine geçer."}</p>
+          <label className="block text-sm">
+            <span className="text-ink-muted">Başlık</span>
+            <input
+              required
+              value={gap.title}
+              onChange={(event) => setGap({ ...gap, title: event.target.value })}
+              className="mt-1 h-10 w-full rounded-lg border border-surface-border px-3"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-muted">İlk paragraf</span>
+            <textarea
+              required
+              rows={5}
+              value={gap.p1}
+              onChange={(event) => setGap({ ...gap, p1: event.target.value })}
+              className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-muted">İkinci paragraf</span>
+            <textarea
+              rows={5}
+              value={gap.p2}
+              onChange={(event) => setGap({ ...gap, p2: event.target.value })}
+              className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-muted">Madde girişi</span>
+            <input
+              value={gap.lead}
+              onChange={(event) => setGap({ ...gap, lead: event.target.value })}
+              className="mt-1 h-10 w-full rounded-lg border border-surface-border px-3"
+            />
+          </label>
+          <div className="grid gap-3">
+            {gap.items.map((item, index) => (
+              <div key={index} className="grid gap-2 rounded-xl border border-surface-border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-ink">{index + 1}. madde</span>
+                  <button
+                    type="button"
+                    className="text-sm text-ink-muted"
+                    disabled={busy !== null}
+                    onClick={() => setGap({ ...gap, items: gap.items.filter((_, itemIndex) => itemIndex !== index) })}
+                  >
+                    Kaldır
+                  </button>
+                </div>
+                <input
+                  value={item.title}
+                  onChange={(event) => {
+                    const items = gap.items.map((row, itemIndex) => (itemIndex === index ? { ...row, title: event.target.value } : row));
+                    setGap({ ...gap, items });
+                  }}
+                  className="h-10 w-full rounded-lg border border-surface-border px-3"
+                  placeholder="Madde başlığı"
+                />
+                <textarea
+                  rows={3}
+                  value={item.body}
+                  onChange={(event) => {
+                    const items = gap.items.map((row, itemIndex) => (itemIndex === index ? { ...row, body: event.target.value } : row));
+                    setGap({ ...gap, items });
+                  }}
+                  className="w-full rounded-lg border border-surface-border px-3 py-2"
+                  placeholder="Madde metni"
+                />
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn-outline w-fit text-sm"
+            disabled={busy !== null || gap.items.length >= HOME_GAP_ITEM_LIMIT}
+            onClick={() => setGap({ ...gap, items: [...gap.items, { title: "", body: "" }] })}
+          >
+            Madde ekle
+          </button>
+          <label className="block text-sm">
+            <span className="text-ink-muted">Kapanış</span>
+            <textarea
+              rows={4}
+              value={gap.close}
+              onChange={(event) => setGap({ ...gap, close: event.target.value })}
+              className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className="btn-primary" disabled={busy !== null}>
+              {busy === "home-gap" ? "Kaydediliyor…" : "Metni kaydet"}
+            </button>
+            <button type="button" className="btn-outline" disabled={busy !== null || !gapConfigured} onClick={() => void resetGap()}>
+              Hazır metne dön
+            </button>
+          </div>
+        </form>
+      ) : null}
 
       <form
         className="card mt-6 grid gap-3 p-4"

@@ -17,6 +17,7 @@ grant select, insert, update, delete on public.vehicle_locations to authenticate
 grant select on public.vehicle_location_history to authenticated;
 grant select, insert, update, delete on public.customers to authenticated;
 grant select, insert, update, delete on public.rentals to authenticated;
+grant select, insert, update, delete on public.rental_documents to authenticated;
 grant select, update on public.staff_profiles to authenticated;
 
 grant usage, select on all sequences in schema public to authenticated;

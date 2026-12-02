@@ -74,7 +74,7 @@ export function useSearch() {
     setSearch((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  return { search, update, setSearch };
+  return { search, update, setSearch, hydrated };
 }
 
 const DATE_LOCALE: Record<string, string> = {
@@ -95,10 +95,10 @@ export function formatDate(iso: string, locale = "tr"): string {
 }
 
 export function formatTime(iso: string, locale = "tr"): string {
-  if (!iso) return "10:00";
-  return new Date(iso).toLocaleTimeString(DATE_LOCALE[locale] || "tr-TR", {
+  const date = iso ? new Date(iso) : new Date(2026, 0, 1, 10, 0, 0, 0);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString(DATE_LOCALE[locale] || "tr-TR", {
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
   });
 }

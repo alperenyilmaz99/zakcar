@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
+import { formatTime } from "@/hooks/useSearch";
 import { pickupHourIsPast } from "@/lib/booking";
 import type { Locale } from "@/lib/i18n";
 
@@ -181,7 +182,7 @@ export function DateTimeField({
           onClick={() => openPanel("time")}
         >
           <ClockIcon />
-          {selected.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", hour12: false })}
+          {formatTime(selected.toISOString(), locale)}
         </button>
       </div>
 
@@ -266,7 +267,7 @@ export function DateTimeField({
             popRef.current = node;
             timeListRef.current = node;
           }}
-          className="fixed z-40 max-h-64 w-36 overflow-y-auto overscroll-contain rounded-2xl border border-surface-border bg-white p-1.5 text-[#111] shadow-search"
+          className="fixed z-40 max-h-64 w-40 overflow-y-auto overscroll-contain rounded-2xl border border-surface-border bg-white p-1.5 text-[#111] shadow-search"
           style={{ top: box.top, right: box.right }}
         >
           {HOURS.map((hour) => {
@@ -290,7 +291,10 @@ export function DateTimeField({
                       : "text-[#111] hover:bg-[#FFF1F2] hover:text-brand"
                 }`}
               >
-                {hour}
+                {formatTime(
+                  new Date(selected.getFullYear(), selected.getMonth(), selected.getDate(), Number(hour.slice(0, 2))).toISOString(),
+                  locale,
+                )}
               </button>
             );
           })}
