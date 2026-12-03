@@ -126,7 +126,7 @@ export function VehicleCatalog({ vehicles, initialGroup }: VehicleCatalogProps) 
               {t("catalog.empty")}
             </p>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {filtered.map((v) => (
                 <VehicleCard
                   key={v.slug}
