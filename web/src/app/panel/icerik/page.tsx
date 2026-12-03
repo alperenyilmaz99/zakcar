@@ -489,7 +489,7 @@ export default function PanelContentPage() {
     <div>
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">İçerik</h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-        Anasayfa cümleleri, segment altındaki metin, popüler araçlar, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
+        Anasayfa cümleleri, sıkça sorulan soruların üstündeki metin, popüler araçlar, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
       </p>
 
       <form
@@ -642,7 +642,7 @@ export default function PanelContentPage() {
             void saveGap();
           }}
         >
-          <h2 className="font-display text-lg font-semibold text-ink">Segment altı metin</h2>
+          <h2 className="font-display text-lg font-semibold text-ink">Sıkça sorulan sorular üstü metin</h2>
           <p className="text-sm text-ink-muted">
             Araç segmentlerinin altındaki yazı. Kaydettiğiniz metin Türkçe sitede görünür. Diğer diller hazır çeviriyi kullanır. Vurgu için kelimenin iki yanına ** koyun.
           </p>

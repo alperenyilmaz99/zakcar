@@ -67,9 +67,9 @@ export function HomeSections({
 
       <SegmentSection />
 
-      <HomeIntro copy={homeGap} />
-
       <PromoBanners slot="mid" />
+
+      <HomeIntro copy={homeGap} />
 
       <HomeFaq />
 

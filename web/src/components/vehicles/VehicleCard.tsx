@@ -29,15 +29,15 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
 
   const soldOut = available === 0;
   const selectBtn = soldOut ? (
-    <span className="inline-flex items-center rounded-lg bg-surface-soft px-5 py-2.5 text-sm font-semibold text-ink-muted">
+    <span className="inline-flex min-w-0 max-w-full items-center justify-center rounded-lg bg-surface-soft px-5 py-2.5 text-center text-sm font-semibold leading-snug text-ink-muted">
       {t("catalog.soldOut")}
     </span>
   ) : onSelect ? (
-    <button type="button" className="btn-primary !rounded-lg !px-5 !py-2.5" onClick={() => onSelect(vehicle.slug)}>
+    <button type="button" className="btn-primary whitespace-nowrap !rounded-lg !px-5 !py-2.5" onClick={() => onSelect(vehicle.slug)}>
       {t("card.select")}
     </button>
   ) : (
-    <Link href={`/rezervasyon?vehicle=${vehicle.slug}`} className="btn-primary !rounded-lg !px-5 !py-2.5">
+    <Link href={`/rezervasyon?vehicle=${vehicle.slug}`} className="btn-primary whitespace-nowrap !rounded-lg !px-5 !py-2.5">
       {t("card.select")}
     </Link>
   );
@@ -97,7 +97,7 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
       </div>
 
       <div className="mt-auto flex items-end justify-between gap-3 border-t border-surface-border px-4 py-3.5">
-        <div className="min-w-0">
+        <div className="shrink-0 whitespace-nowrap">
           <p className="font-display text-lg font-bold leading-tight text-ink">
             {formatPrice(vehicle.price)}{" "}
             <span className="text-sm font-medium text-ink-muted">{t("card.daily")}</span>
@@ -115,7 +115,7 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
             </p>
           )}
         </div>
-        <div className="shrink-0">{selectBtn}</div>
+        <div className="flex min-w-0 justify-end">{selectBtn}</div>
       </div>
     </article>
   );
