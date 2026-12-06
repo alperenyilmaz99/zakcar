@@ -58,7 +58,7 @@ export function PopularSlider({ vehicles }: { vehicles: Vehicle[] }) {
   if (!vehicles.length) return null;
 
   return (
-    <section className="container-page py-14">
+    <section className="home-section container-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="section-title">{t("home.popular")}</h2>

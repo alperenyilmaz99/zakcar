@@ -86,7 +86,7 @@ export function PromoBanners({ slot = "hero" }: { slot?: PromoSlot }) {
     const pages = cardMax + 1;
     return (
       <section
-        className="bg-white pb-12 pt-2 sm:pb-16"
+        className="home-section bg-white"
         aria-roledescription="carousel"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -150,7 +150,7 @@ export function PromoBanners({ slot = "hero" }: { slot?: PromoSlot }) {
 
   return (
     <section
-      className={`relative w-full overflow-hidden bg-[#070b16] ${slot === "hero" ? "mt-8 lg:mt-4" : "mt-8"}`}
+      className="relative mt-32 w-full overflow-hidden bg-[#070b16]"
       aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

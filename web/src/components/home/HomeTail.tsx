@@ -69,7 +69,7 @@ export function HomeTail({
 
   return (
     <>
-      <section className="bg-[#121926] py-16 sm:py-20">
+      <section className="home-section bg-[#121926]">
         <div className="container-page">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm uppercase tracking-wide text-brand">{t("home.reviewsKicker")}</p>
@@ -103,7 +103,7 @@ export function HomeTail({
         </div>
       </section>
 
-      <section className="border-t border-surface-border bg-white py-14">
+      <section className="home-section border-t border-surface-border bg-white">
         <div className="container-page">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -150,7 +150,7 @@ export function HomeTail({
         </div>
       </section>
 
-      <section className="bg-surface-soft py-14">
+      <section className="home-section bg-surface-soft">
         <div className="container-page">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>

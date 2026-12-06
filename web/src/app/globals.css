@@ -41,6 +41,10 @@
   .section-sub {
     @apply mt-3 max-w-2xl text-base text-ink-muted sm:text-lg;
   }
+
+  .home-section {
+    @apply py-16;
+  }
 }
 
 @layer utilities {

@@ -27,7 +27,7 @@ export function AirportCards() {
   }, []);
 
   return (
-    <section className="bg-white py-16 sm:py-20">
+    <section className="home-section bg-white">
       <div className="container-page">
         <div className="mx-auto max-w-3xl text-center">
           <p className="inline-flex rounded-full border border-brand/20 bg-brand/5 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand">

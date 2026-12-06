@@ -40,7 +40,7 @@ export function HomeSections({
 
   return (
     <>
-      <section className="relative z-10 bg-white py-14 sm:py-16">
+      <section className="home-section relative z-10 bg-white">
         <div className="container-page">
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex rounded-full bg-[#e8eefc] px-3.5 py-1 text-xs font-semibold tracking-wide text-[#3d5ad6]">
@@ -73,7 +73,7 @@ export function HomeSections({
 
       <HomeFaq />
 
-      <section className="border-t border-surface-border bg-white py-14">
+      <section className="home-section border-t border-surface-border bg-white">
         <div className="container-page text-center">
           <h2 className="section-title">{t("home.brands")}</h2>
           <p className="section-sub mx-auto">{t("home.brandsSub", { brands: brands.length, groups: groupCount })}</p>
