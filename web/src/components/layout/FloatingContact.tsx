@@ -1,9 +1,76 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { SITE } from "@/lib/constants";
+import { GOOGLE_PLACE, SITE } from "@/lib/constants";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { ChatWidget } from "@/components/layout/ChatWidget";
+import type { MessageKey } from "@/lib/i18n";
+
+const MAPS: { label: MessageKey; href: string }[] = [
+  {
+    label: "map.saw",
+    href: "https://www.google.com/maps/search/?api=1&query=Sabiha+G%C3%B6k%C3%A7en+Havaliman%C4%B1",
+  },
+  {
+    label: "map.ist",
+    href: "https://www.google.com/maps/search/?api=1&query=%C4%B0stanbul+Havaliman%C4%B1",
+  },
+  { label: "map.merkez", href: GOOGLE_PLACE.href },
+];
+
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" fill="currentColor">
+      <path d="M12 2.5a7 7 0 0 0-7 7c0 5.25 7 12 7 12s7-6.75 7-12a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z" />
+    </svg>
+  );
+}
+
+function LocationMenu() {
+  const { t } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      {open ? (
+        <div className="absolute bottom-0 right-16 z-50 w-56 overflow-hidden rounded-2xl border border-surface-border bg-white py-1 text-ink shadow-search">
+          {MAPS.map((place) => (
+            <a
+              key={place.label}
+              href={place.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block px-4 py-2.5 text-sm font-semibold hover:bg-brand-light hover:text-brand"
+              onClick={() => setOpen(false)}
+            >
+              {t(place.label)}
+            </a>
+          ))}
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className="fab-pulse fab-pulse-ink flex h-14 w-14 items-center justify-center rounded-full border border-surface-border bg-white text-[#070b16] shadow-[0_0_0_10px_rgba(7,11,22,0.08)] transition hover:scale-105 hover:text-brand"
+        aria-label={t("map.open")}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <PinIcon />
+      </button>
+    </div>
+  );
+}
 
 function WhatsAppIcon() {
   return (
@@ -33,20 +100,21 @@ export function FloatingContact() {
         aboveBar ? "bottom-7 hidden lg:flex" : "bottom-5 flex sm:bottom-7"
       }`}
     >
+      <LocationMenu />
       <ChatWidget />
       <a
         href={waHref}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${t("contact.whatsapp")}: ${SITE.whatsappDisplay}`}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_0_0_10px_rgba(37,211,102,0.22)] transition hover:scale-105 hover:shadow-[0_0_0_12px_rgba(37,211,102,0.3)]"
+        className="fab-pulse fab-pulse-wa flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_0_0_10px_rgba(37,211,102,0.22)] transition hover:scale-105 hover:shadow-[0_0_0_12px_rgba(37,211,102,0.3)]"
       >
         <WhatsAppIcon />
       </a>
       <a
         href={`tel:${SITE.phoneTel}`}
         aria-label={`${t("contact.phone")}: ${SITE.phone}`}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_0_0_10px_rgba(227,6,19,0.22)] transition hover:scale-105 hover:shadow-[0_0_0_12px_rgba(227,6,19,0.3)]"
+        className="fab-pulse fab-pulse-call flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_0_0_10px_rgba(227,6,19,0.22)] transition hover:scale-105 hover:shadow-[0_0_0_12px_rgba(227,6,19,0.3)]"
       >
         <PhoneIcon />
       </a>

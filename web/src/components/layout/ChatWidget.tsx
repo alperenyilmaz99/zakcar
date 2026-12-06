@@ -10,8 +10,17 @@ const SUGGESTIONS: MessageKey[] = ["chat.suggest1", "chat.suggest2", "chat.sugge
 
 function ChatIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" fill="currentColor">
-      <path d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v8A2.5 2.5 0 0 1 19 17.5H9l-4.2 3.1a.75.75 0 0 1-1.2-.6V7A2.5 2.5 0 0 1 5 4.5Z" />
+    <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden="true">
+      <circle cx="12" cy="2.05" r="1.45" fill="currentColor" />
+      <rect x="11.15" y="3.1" width="1.7" height="2.55" rx="0.4" fill="currentColor" />
+      <path
+        d="M2.15 10.05c0-.45.36-.8.8-.8h1.45v4.15H2.95a.8.8 0 0 1-.8-.8v-2.55Zm17.45-.8h1.45c.44 0 .8.35.8.8v2.55a.8.8 0 0 1-.8.8h-1.45V9.25Z"
+        fill="currentColor"
+      />
+      <rect x="4.4" y="5.9" width="15.2" height="15.15" rx="3.4" fill="currentColor" />
+      <circle cx="9.05" cy="11.55" r="1.55" className="fill-white" />
+      <circle cx="14.95" cy="11.55" r="1.55" className="fill-white" />
+      <rect x="8.15" y="15.15" width="7.7" height="1.85" rx="0.92" className="fill-white" />
     </svg>
   );
 }
@@ -137,7 +146,7 @@ export function ChatWidget() {
       ) : null}
       <button
         type="button"
-        className="flex h-14 w-14 items-center justify-center rounded-full border border-surface-border bg-white text-[#070b16] shadow-[0_0_0_10px_rgba(7,11,22,0.08)] transition hover:scale-105 hover:text-brand"
+        className="fab-pulse fab-pulse-ink flex h-14 w-14 items-center justify-center rounded-full border border-surface-border bg-white text-[#070b16] shadow-[0_0_0_10px_rgba(7,11,22,0.08)] transition hover:scale-105 hover:text-brand"
         aria-label={t("chat.open")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}

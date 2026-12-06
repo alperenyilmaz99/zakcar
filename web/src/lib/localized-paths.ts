@@ -136,8 +136,16 @@ function undoSlug(slug: string): string {
 }
 
 function cleanPath(path: string): string {
-  if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
-  return path || "/";
+  let value = path || "/";
+  if (value.includes("%")) {
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      /* bozuk yüzde dizisi olduğu gibi kalsın */
+    }
+  }
+  if (value.length > 1 && value.endsWith("/")) value = value.slice(0, -1);
+  return value || "/";
 }
 
 function skip(pathname: string): boolean {

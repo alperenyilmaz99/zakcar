@@ -40,10 +40,10 @@ export const NAV = {
   ],
   airports: [
     { href: "/sabiha-gokcen-havalimani-arac-kiralama", labelKey: "loc.saw.menu" },
-    { href: "/istanbul-3-havalimani-arac-kiralama", labelKey: "loc.iga.menu" },
+    { href: "/istanbul-havalimani-arac-kiralama", labelKey: "loc.iga.menu" },
   ],
   cities: [
-    { href: "/istanbul-3-havalimani-arac-kiralama", labelKey: "loc.iga.city" },
+    { href: "/istanbul-havalimani-arac-kiralama", labelKey: "loc.iga.city" },
     { href: "/sabiha-gokcen-havalimani-arac-kiralama", labelKey: "loc.saw" },
     { href: "/ofisler#merkez", labelKey: "loc.merkez" },
   ],

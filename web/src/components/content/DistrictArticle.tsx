@@ -95,7 +95,7 @@ export function DistrictArticle({ district }: { district: District }) {
   const pickupHref =
     district.pickup === "saw"
       ? "/sabiha-gokcen-havalimani-arac-kiralama"
-      : "/istanbul-3-havalimani-arac-kiralama";
+      : "/istanbul-havalimani-arac-kiralama";
 
   const text = TEXT[locale]({
     name: district.name,

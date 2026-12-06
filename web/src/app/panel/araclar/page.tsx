@@ -63,11 +63,13 @@ function VehiclesInner() {
   const [newFuelType, setNewFuelType] = useState<(typeof FUELS)[number]>("Benzin");
   const [newKm, setNewKm] = useState(0);
   const [newImage, setNewImage] = useState<File | null>(null);
+  const [newImageTag, setNewImageTag] = useState("");
   const [editModelId, setEditModelId] = useState("");
   const [editGroup, setEditGroup] = useState<string>(GROUPS[0]);
   const [editGear, setEditGear] = useState<(typeof GEARS)[number]>("Manuel");
   const [editFuelType, setEditFuelType] = useState<(typeof FUELS)[number]>("Benzin");
   const [editImage, setEditImage] = useState<File | null>(null);
+  const [editImageTag, setEditImageTag] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +143,7 @@ function VehiclesInner() {
     setEditGear(asGear(model?.transmission));
     setEditFuelType(asFuel(model?.fuel));
     setEditImage(null);
+    setEditImageTag("");
   }, [active, models]);
 
   async function reload() {
@@ -173,7 +176,7 @@ function VehiclesInner() {
     setSaving(true);
     setActionError("");
     try {
-      const imageUrl = newImage ? await uploadVehicleImage(newImage) : undefined;
+      const imageUrl = await resolveVehicleImage(newImage, newImageTag);
       await createFleetVehicle({
         modelId: newModelId,
         km: newKm,
@@ -183,6 +186,7 @@ function VehiclesInner() {
         group: newGroup,
       });
       setNewImage(null);
+      setNewImageTag("");
       setAdding(false);
       await reload();
     } catch (e) {
@@ -218,7 +222,7 @@ function VehiclesInner() {
     setSaving(true);
     setActionError("");
     try {
-      const imageUrl = editImage ? await uploadVehicleImage(editImage) : undefined;
+      const imageUrl = await resolveVehicleImage(editImage, editImageTag);
       await updateFleetVehicle({
         recordId: active.recordId,
         modelId: editModelId,
@@ -229,6 +233,7 @@ function VehiclesInner() {
         group: editGroup,
       });
       setEditImage(null);
+      setEditImageTag("");
       await reload();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Kaydedilemedi");
@@ -353,7 +358,7 @@ function VehiclesInner() {
                 />
               </label>
               <label className="text-sm text-ink-muted">
-                Görsel
+                Görsel dosyası
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
@@ -362,8 +367,9 @@ function VehiclesInner() {
                 />
               </label>
             </div>
+            <ImageTagField value={newImageTag} onChange={setNewImageTag} />
             <p className="mt-3 text-xs text-ink-muted">
-              Grup, vites ve yakıt seçilen modele yazılır. Listede modelin altında görünür.
+              Dosya ya da etiket yeter. İkisi birden doluysa dosya kaydolur. Grup, vites ve yakıt seçilen modele yazılır.
             </p>
             <button type="submit" className="btn-primary mt-4 text-sm" disabled={saving}>
               {saving ? "Kaydediliyor…" : "Filoya ekle"}
@@ -551,7 +557,7 @@ function VehiclesInner() {
               />
             </label>
             <label className="text-sm text-ink-muted">
-              Görsel
+              Görsel dosyası
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
@@ -560,8 +566,9 @@ function VehiclesInner() {
               />
             </label>
           </div>
+          <ImageTagField value={editImageTag} onChange={setEditImageTag} />
           <p className="mt-2 text-xs text-ink-muted">
-            Görsel, grup, vites ve yakıt seçilen modele yazılır. Aynı modeldeki diğer araçlar da bunları kullanır.
+            Dosya ya da etiket yeter. İkisi birden doluysa dosya kaydolur. Görsel, grup, vites ve yakıt seçilen modele yazılır.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="submit" className="btn-primary text-sm" disabled={saving}>
@@ -602,6 +609,59 @@ function groupOptions(current: string): string[] {
 function specLine(models: FleetModelOption[], vehicle: FleetVehicle): string {
   const model = models.find((item) => item.slug === vehicle.vehicleSlug);
   return [asGroup(model?.group || vehicle.group), asGear(model?.transmission), asFuel(model?.fuel)].join(" · ");
+}
+
+function imageFromTag(value: string): string {
+  const text = value.trim();
+  if (!text) return "";
+  const src = (/src\s*=\s*["']([^"']+)["']/i.exec(text)?.[1] || text).trim().replace(/&amp;/g, "&");
+  let url: URL;
+  try {
+    url = new URL(src);
+  } catch {
+    throw new Error("Etikette geçerli bir görsel adresi yok.");
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error("Görsel adresi http veya https olmalı.");
+  }
+  return url.toString();
+}
+
+async function resolveVehicleImage(file: File | null, tag: string): Promise<string | undefined> {
+  if (file) return uploadVehicleImage(file);
+  const fromTag = imageFromTag(tag);
+  return fromTag || undefined;
+}
+
+function ImageTagField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  let preview = "";
+  let hint = "";
+  if (value.trim()) {
+    try {
+      preview = imageFromTag(value);
+    } catch (error) {
+      hint = error instanceof Error ? error.message : "Etiket okunamadı.";
+    }
+  }
+  return (
+    <label className="mt-3 block text-sm text-ink-muted">
+      Görsel etiketi
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={3}
+        placeholder='<img src="https://...">'
+        className="mt-1 w-full rounded-xl border border-surface-border px-3 py-2 font-mono text-xs text-ink"
+      />
+      {preview ? (
+        <img src={preview} alt="" className="mt-2 h-24 w-40 rounded-lg bg-surface-soft object-contain" />
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-rose-600">{hint}</span>
+      ) : (
+        <span className="mt-1 block text-xs">Dosya yerine img etiketini yapıştırabilirsin. Adres kartta görsel olur.</span>
+      )}
+    </label>
+  );
 }
 
 function photoSrc(src: string): string {

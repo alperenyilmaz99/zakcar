@@ -10,7 +10,7 @@ import { DEFAULT_FOOTER_SERVICES, type FooterService } from "@/lib/footer-servic
 
 const AIRPORTS = [
   { href: "/sabiha-gokcen-havalimani-arac-kiralama", labelKey: "footer.airportSaw" as const },
-  { href: "/istanbul-3-havalimani-arac-kiralama", labelKey: "footer.airportIga" as const },
+  { href: "/istanbul-havalimani-arac-kiralama", labelKey: "footer.airportIga" as const },
 ];
 
 const POPULAR_CARS = [

@@ -26,7 +26,7 @@ export const AIRPORT_CARDS: AirportCard[] = [
   },
   {
     id: "iga",
-    href: "/istanbul-3-havalimani-arac-kiralama",
+    href: "/istanbul-havalimani-arac-kiralama",
     imageUrl: "/assets/hero/iga.jpg",
     title: "İstanbul Havalimanı (IST)",
     text: "Aracınız sizi bekler. Teslim ücretsizdir, ödeme araç başında yapılır.",
@@ -48,7 +48,7 @@ export const AIRPORT_CARDS: AirportCard[] = [
   },
   {
     id: "iga-card",
-    href: "/iga-havalimani-kredi-kartsiz-arac-kiralama",
+    href: "/istanbul-havalimani-kredi-kartsiz-arac-kiralama",
     imageUrl: "/assets/hero/iga.jpg",
     title: "IST Havalimanı Kredi Kartsız Araç Kiralama",
     text: "Kart limiti bloke edilmez. Ödeme araç başında, teslim ücretsizdir.",

@@ -11,11 +11,19 @@ const POINTS: { title: MessageKey; body: MessageKey }[] = [
   { title: "home.gap.i5t", body: "home.gap.i5d" },
 ];
 
-const LINKS: { href: string; label: MessageKey }[] = [
-  { href: "/sabiha-gokcen-havalimani-kredi-kartsiz-arac-kiralama", label: "home.gap.linkSawCard" },
-  { href: "/iga-havalimani-kredi-kartsiz-arac-kiralama", label: "home.gap.linkIstCard" },
-  { href: "/sabiha-gokcen-havalimani-arac-kiralama", label: "home.gap.linkSaw" },
-  { href: "/istanbul-3-havalimani-arac-kiralama", label: "home.gap.linkIst" },
+const LINKS: { href: string; label: MessageKey }[][] = [
+  [
+    { href: "/sabiha-gokcen-havalimani-kredi-kartsiz-arac-kiralama", label: "home.gap.linkSawCard" },
+    { href: "/istanbul-havalimani-kredi-kartsiz-arac-kiralama", label: "home.gap.linkIstCard" },
+  ],
+  [
+    { href: "/sabiha-gokcen-havalimani-findeks-sorgusuz-arac-kiralama", label: "home.gap.linkSawFindeks" },
+    { href: "/istanbul-havalimani-findeks-sorgusuz-arac-kiralama", label: "home.gap.linkIstFindeks" },
+  ],
+  [
+    { href: "/sabiha-gokcen-havalimani-arac-kiralama", label: "home.gap.linkSaw" },
+    { href: "/istanbul-havalimani-arac-kiralama", label: "home.gap.linkIst" },
+  ],
 ];
 
 function Rich({ text }: { text: string }) {
@@ -23,7 +31,7 @@ function Rich({ text }: { text: string }) {
   return parts.map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={index} className="font-semibold text-ink">
+        <strong key={index} className="font-bold text-ink">
           {part.slice(2, -2)}
         </strong>
       );
@@ -73,7 +81,7 @@ export function HomeIntro({ copy }: { copy: HomeGapCopy | null }) {
             <Title text={title} accent={saved ? "" : t("home.gap.accent")} />
           </h2>
           <p className="mt-3 text-sm text-ink-muted sm:text-base">{t("home.gap.sub")}</p>
-          <div className="mx-auto mt-6 max-w-3xl space-y-4 text-sm leading-7 text-ink-muted sm:text-[15px]">
+          <div className="mx-auto mt-6 max-w-3xl space-y-4 text-base font-medium leading-7 text-ink">
             <p>
               <Rich text={saved?.p1 || t("home.gap.p1")} />
             </p>
@@ -95,15 +103,19 @@ export function HomeIntro({ copy }: { copy: HomeGapCopy | null }) {
               </p>
             ) : null}
           </div>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            {LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-full border border-brand px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-brand hover:text-white"
-              >
-                {t(link.label)}
-              </Link>
+          <div className="mt-8 flex flex-col items-center gap-3">
+            {LINKS.map((row) => (
+              <div key={row[0].href} className="flex flex-wrap items-center justify-center gap-3">
+                {row.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="rounded-full border border-brand px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-brand hover:text-white"
+                  >
+                    {t(link.label)}
+                  </Link>
+                ))}
+              </div>
             ))}
           </div>
         </div>

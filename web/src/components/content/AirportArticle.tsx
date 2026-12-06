@@ -6,7 +6,12 @@ import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { AIRPORT_CARDS, isStockAirportTitle } from "@/lib/airport-cards";
 import type { AirportId } from "@/lib/airport-slugs";
 import { SITE } from "@/lib/constants";
-import type { Locale } from "@/lib/i18n";
+import type { Locale, MessageKey } from "@/lib/i18n";
+
+const FINDEKS_HEADING: Record<string, MessageKey> = {
+  "sabiha-gokcen-havalimani-findeks-sorgusuz-arac-kiralama": "home.gap.linkSawFindeks",
+  "istanbul-havalimani-findeks-sorgusuz-arac-kiralama": "home.gap.linkIstFindeks",
+};
 
 type Fact = [string, string, string];
 type Qa = [string, string];
@@ -524,7 +529,8 @@ export function AirportDetailText({ text }: { text: string }) {
 export function AirportHeading({ slug, savedTitle }: { slug: string; savedTitle?: string }) {
   const { locale, t } = usePrefs();
   const card = AIRPORT_CARDS.find((item) => item.href === `/${slug}`);
-  const translated = card ? t(card.titleKey) : "";
+  const findeksKey = FINDEKS_HEADING[slug];
+  const translated = card ? t(card.titleKey) : findeksKey ? t(findeksKey) : "";
   const saved = savedTitle?.trim() ?? "";
   const title = (
     locale === "tr" && saved && !(card && isStockAirportTitle(card.id, saved)) ? saved : translated

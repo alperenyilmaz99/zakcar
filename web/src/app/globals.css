@@ -182,10 +182,48 @@
     cursor: grabbing;
   }
 
+  .fab-pulse {
+    position: relative;
+  }
+
+  .fab-pulse::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: fab-pulse 2.2s ease infinite;
+  }
+
+  .fab-pulse-ink {
+    --fab-ring: rgba(7, 11, 22, 0.45);
+  }
+
+  .fab-pulse-wa {
+    --fab-ring: rgba(37, 211, 102, 0.6);
+  }
+
+  .fab-pulse-call {
+    --fab-ring: rgba(227, 6, 19, 0.6);
+  }
+
+  @keyframes fab-pulse {
+    0% {
+      box-shadow: 0 0 0 0 var(--fab-ring);
+    }
+    70% {
+      box-shadow: 0 0 0 18px transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .boot-drive,
     .boot-dash,
-    .boot-wheel {
+    .boot-wheel,
+    .fab-pulse::after {
       animation: none;
     }
   }
