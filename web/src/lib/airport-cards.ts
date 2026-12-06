@@ -50,7 +50,7 @@ export const AIRPORT_CARDS: AirportCard[] = [
     id: "iga-card",
     href: "/istanbul-havalimani-kredi-kartsiz-arac-kiralama",
     imageUrl: "/assets/hero/iga.jpg",
-    title: "IST Havalimanı Kredi Kartsız Araç Kiralama",
+    title: "İstanbul Havalimanı Kredi Kartsız Araç Kiralama",
     text: "Kart limiti bloke edilmez. Ödeme araç başında, teslim ücretsizdir.",
     detail: "",
     titleKey: "home.airportIgaCardTitle",
@@ -85,14 +85,28 @@ export function mergeAirportCards(saved: AirportCardRow[]): AirportCard[] {
 const STOCK_TITLES: Record<string, readonly string[]> = {
   saw: ["Sabiha Gökçen Havalimanı", "Sabiha Gökçen Havalimanı (SAW)"],
   iga: ["İstanbul Havalimanı", "İstanbul Havalimanı (IGA)", "İstanbul Havalimanı (IST)"],
-  "iga-card": ["IGA Havalimanı Kredi Kartsız Araç Kiralama", "IST Havalimanı Kredi Kartsız Araç Kiralama"],
+  "iga-card": [
+    "IGA Havalimanı Kredi Kartsız Araç Kiralama",
+    "IST Havalimanı Kredi Kartsız Araç Kiralama",
+    "İstanbul Havalimanı Kredi Kartsız Araç Kiralama",
+  ],
 };
 
+function foldTitle(value: string): string {
+  return value
+    .trim()
+    .replaceAll("İ", "i")
+    .replaceAll("I", "ı")
+    .toLocaleLowerCase("tr")
+    .replaceAll("ı", "i");
+}
+
 export function isStockAirportTitle(id: string, title: string): boolean {
-  const value = title.trim();
+  const value = foldTitle(title);
+  if (!value) return false;
   const base = AIRPORT_CARDS.find((item) => item.id === id);
-  if (base?.title === value) return true;
-  return (STOCK_TITLES[id] ?? []).includes(value);
+  const known = [base?.title ?? "", ...(STOCK_TITLES[id] ?? [])];
+  return known.some((item) => foldTitle(item) === value);
 }
 
 export function airportCardCopy(

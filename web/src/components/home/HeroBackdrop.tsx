@@ -11,11 +11,22 @@ export function HeroBackdrop({ src }: { src: string }) {
     const node = frame.current;
     const image = photo.current;
     if (!node || !image) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const fit = () => {
+      if (!image.naturalWidth) return;
+      const full = image.offsetWidth * (image.naturalHeight / image.naturalWidth);
+      node.style.height = `${Math.round(full * 0.8)}px`;
+    };
 
     let frameId = 0;
     const update = () => {
       frameId = 0;
+      fit();
+      if (reduced) {
+        image.style.transform = "";
+        return;
+      }
       const box = node.getBoundingClientRect();
       if (box.height < 10) {
         image.style.transform = "";
@@ -31,10 +42,13 @@ export function HeroBackdrop({ src }: { src: string }) {
       frameId = window.requestAnimationFrame(update);
     };
 
+    if (image.complete) fit();
+    image.addEventListener("load", fit);
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      image.removeEventListener("load", fit);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (frameId) window.cancelAnimationFrame(frameId);

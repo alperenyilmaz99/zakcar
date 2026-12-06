@@ -75,7 +75,7 @@ export function HomeIntro({ copy }: { copy: HomeGapCopy | null }) {
 
   return (
     <section className="bg-white">
-      <div className="container-page pb-6 pt-12 sm:pb-8 sm:pt-16">
+        <div className="container-page pb-16 pt-12 sm:pb-24 sm:pt-16">
         <div className="mx-auto max-w-4xl text-center">
           <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
             <Title text={title} accent={saved ? "" : t("home.gap.accent")} />

@@ -10,7 +10,7 @@ export function HomeFaq() {
   const items = homeFaqForLocale(locale);
 
   return (
-    <section className="container-page pb-14 pt-4">
+    <section className="container-page pb-14 pt-10">
       <div className="mx-auto max-w-3xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
