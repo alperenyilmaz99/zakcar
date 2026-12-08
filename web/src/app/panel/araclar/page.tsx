@@ -18,6 +18,7 @@ import {
 import { STATUS_LABEL } from "@/lib/panel-data";
 import type { FleetStatus, FleetVehicle, Rental } from "@/lib/panel-types";
 import { FleetStatusBadge, RentalStatusBadge, formatDateTime, formatRelative } from "@/components/panel/Badges";
+import { imageFromTag } from "@/lib/car-image-tag";
 
 const FILTERS: Array<FleetStatus | "hepsi"> = ["hepsi", "musait", "kirada", "rezerveli", "bakimda"];
 const GROUPS = ["Ekonomik", "SUV", "Minibüs", "Lüks"] as const;
@@ -611,22 +612,6 @@ function specLine(models: FleetModelOption[], vehicle: FleetVehicle): string {
   return [asGroup(model?.group || vehicle.group), asGear(model?.transmission), asFuel(model?.fuel)].join(" · ");
 }
 
-function imageFromTag(value: string): string {
-  const text = value.trim();
-  if (!text) return "";
-  const src = (/src\s*=\s*["']([^"']+)["']/i.exec(text)?.[1] || text).trim().replace(/&amp;/g, "&");
-  let url: URL;
-  try {
-    url = new URL(src);
-  } catch {
-    throw new Error("Etikette geçerli bir görsel adresi yok.");
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("Görsel adresi http veya https olmalı.");
-  }
-  return url.toString();
-}
-
 async function resolveVehicleImage(file: File | null, tag: string): Promise<string | undefined> {
   if (file) return uploadVehicleImage(file);
   const fromTag = imageFromTag(tag);
@@ -650,7 +635,7 @@ function ImageTagField({ value, onChange }: { value: string; onChange: (value: s
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={3}
-        placeholder='<img src="https://...">'
+        placeholder='<img data-ci-make="BMW" data-ci-model="3 Series" data-ci-year="2022">'
         className="mt-1 w-full rounded-xl border border-surface-border px-3 py-2 font-mono text-xs text-ink"
       />
       {preview ? (
@@ -658,7 +643,9 @@ function ImageTagField({ value, onChange }: { value: string; onChange: (value: s
       ) : hint ? (
         <span className="mt-1 block text-xs text-rose-600">{hint}</span>
       ) : (
-        <span className="mt-1 block text-xs">Dosya yerine img etiketini yapıştırabilirsin. Adres kartta görsel olur.</span>
+        <span className="mt-1 block text-xs">
+          Car Images etiketini yapıştır. Marka ve model kartta stüdyo görseli olur. Eski img adresleri de geçerlidir.
+        </span>
       )}
     </label>
   );
