@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Content } from "@/components/content/ContentPage";
 import { SITE } from "@/lib/constants";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { webPageJsonLd } from "@/lib/business-jsonld";
 
 export const metadata = {
   title: "Kişisel Verilerin Korunması",
@@ -9,6 +11,8 @@ export const metadata = {
 
 export default function Page() {
   return (
+    <>
+    <JsonLd data={webPageJsonLd({ path: "/kisisel-verilerin-korunmasi", name: "Kişisel Verilerin Korunması", description: `${SITE.shortName} KVKK aydınlatma metni — kişisel verilerin işlenmesi ve haklarınız.` })} />
     <Content title="Kişisel Verilerin Korunması">
       <h2>Kişisel Verilerin Korunması ve İşlenmesi Hakkında Aydınlatma Metni</h2>
       <p>
@@ -205,5 +209,6 @@ export default function Page() {
         inceleyebilirsiniz.
       </p>
     </Content>
+    </>
   );
 }

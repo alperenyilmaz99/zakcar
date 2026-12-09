@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { blogSlugFor, canonicalBlogSlug, localeOfBlogSlug } from "@/lib/blog-slugs";
 
 const LOCALES: Locale[] = ["tr", "en", "de", "ar", "ru"];
 
@@ -163,6 +164,8 @@ export function canonicalPathname(pathname: string): string {
   if (skip(path)) return path;
   const exact = CANONICAL.get(path);
   if (exact) return exact;
+  const blogAlias = canonicalBlogSlug(path.startsWith("/blog/") ? path.slice("/blog/".length) : "");
+  if (blogAlias) return `/blog/${blogAlias}`;
   const segment = path.slice(1);
   if (segment && !segment.includes("/")) {
     const undone = undoSlug(segment);
@@ -172,7 +175,14 @@ export function canonicalPathname(pathname: string): string {
     for (const locale of LOCALES) {
       const prefix = map[locale];
       if (locale === "tr" || prefix === canonical) continue;
-      if (path === prefix || path.startsWith(`${prefix}/`)) return canonical + path.slice(prefix.length);
+      if (path === prefix || path.startsWith(`${prefix}/`)) {
+        const rest = canonical + path.slice(prefix.length);
+        if (rest.startsWith("/blog/")) {
+          const alias = canonicalBlogSlug(rest.slice("/blog/".length));
+          if (alias) return `/blog/${alias}`;
+        }
+        return rest;
+      }
     }
   }
   return path;
@@ -182,6 +192,10 @@ export function localeFromPath(pathname: string): Locale | null {
   const path = cleanPath(pathname);
   const exact = LOCALE_OF.get(path);
   if (exact) return exact;
+  if (path.startsWith("/blog/")) {
+    const fromSlug = localeOfBlogSlug(path.slice("/blog/".length));
+    if (fromSlug) return fromSlug;
+  }
   const canonical = canonicalPathname(path);
   if (canonical !== path && !path.slice(1).includes("/")) {
     const base = canonical.slice(1);
@@ -219,6 +233,10 @@ export function localizeHref(href: string, locale: Locale): string {
         break;
       }
     }
+  }
+  if (canonical.startsWith("/blog/") && locale !== "tr") {
+    const localSlug = blogSlugFor(canonical.slice("/blog/".length), locale);
+    if (localSlug) localized = `${PREFIX["/blog"][locale]}/${localSlug}`;
   }
   return localized + query + hash;
 }

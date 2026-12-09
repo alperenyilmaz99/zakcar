@@ -31,6 +31,7 @@ import type { FooterService } from "@/lib/footer-services";
 import { builtinHomeGap } from "@/lib/home-gap";
 import { HOME_REVIEW_CARDS } from "@/lib/home-reviews";
 import { bearerToken, createServerSupabase } from "@/lib/supabase/server";
+import { translateAndStorePost } from "@/lib/blog-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -209,18 +210,24 @@ export async function POST(req: Request) {
       if (body.image?.trim() && !uploaded) {
         return NextResponse.json({ error: "Kapak görseli kaydedilemedi." }, { status: 400 });
       }
-      const stored = await saveGeneratedPost(
-        {
-          slug,
-          title: title.slice(0, 120),
-          excerpt: excerpt.slice(0, 220),
-          image: uploaded || coverForSlug(slug),
-          blocks,
-          createdAt: new Date().toISOString(),
-        },
-        staff,
-      );
-      return NextResponse.json({ stored });
+      const post = {
+        slug,
+        title: title.slice(0, 120),
+        excerpt: excerpt.slice(0, 220),
+        image: uploaded || coverForSlug(slug),
+        blocks,
+        createdAt: new Date().toISOString(),
+      };
+      const stored = await saveGeneratedPost(post, staff);
+      let translated = false;
+      let translationError = "";
+      try {
+        await translateAndStorePost(post, staff);
+        translated = true;
+      } catch (error) {
+        translationError = error instanceof Error ? error.message : "Çeviri yapılamadı.";
+      }
+      return NextResponse.json({ stored, translated, translationError });
     }
 
     if (body.kind === "blog-cover") {

@@ -3,6 +3,7 @@ import path from "path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BlogBlock } from "@/lib/blog-types";
 import type { HeroLine, SiteReview, StoredPost } from "@/lib/content-types";
+import { hydratePostI18n, type PostI18n } from "@/lib/blog-i18n";
 import { DEFAULT_FOOTER_SERVICES, isFooterService, type FooterService } from "@/lib/footer-services";
 import { normalizeHomeGap, type HomeGapCopy } from "@/lib/home-gap";
 import { normalizeExtraPrices, type ExtraPriceMap } from "@/lib/extra-prices";
@@ -123,7 +124,9 @@ function mapPost(row: {
   image: string | null;
   blocks: BlogBlock[];
   created_at: string;
+  i18n?: PostI18n | null;
 }): StoredPost {
+  hydratePostI18n(row.slug, row.i18n);
   return {
     slug: row.slug,
     title: row.title,

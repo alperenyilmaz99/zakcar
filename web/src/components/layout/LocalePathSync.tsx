@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { localizeHref, localeFromPath, takeLocalePick } from "@/lib/localized-paths";
+import { loadBlogSlugMap, type BlogSlugMap } from "@/lib/blog-slugs";
 
 export function LocalePathSync() {
   const pathname = usePathname();
@@ -13,6 +14,16 @@ export function LocalePathSync() {
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/panel")) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/blog-slugs", { cache: "no-store" });
+        const data = (await res.json()) as Record<string, BlogSlugMap>;
+        if (!cancelled && data && typeof data === "object") loadBlogSlugMap(data);
+      } catch {
+        /* adres haritası yoksa Türkçe adres kalır */
+      }
+      if (cancelled || !pathname) return;
     const query = searchParams.toString();
     const current = pathname + (query ? `?${query}` : "");
     const picked = takeLocalePick();
@@ -30,6 +41,10 @@ export function LocalePathSync() {
       const target = localizeHref(current, locale);
       if (target !== current) router.replace(target);
     }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [locale, pathname, router, searchParams, setLocale]);
 
   useEffect(() => {

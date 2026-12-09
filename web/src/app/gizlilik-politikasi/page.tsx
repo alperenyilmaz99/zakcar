@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Content } from "@/components/content/ContentPage";
 import { SITE } from "@/lib/constants";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { webPageJsonLd } from "@/lib/business-jsonld";
 
 export const metadata = {
   title: "Gizlilik Politikası",
@@ -9,6 +11,8 @@ export const metadata = {
 
 export default function Page() {
   return (
+    <>
+    <JsonLd data={webPageJsonLd({ path: "/gizlilik-politikasi", name: "Gizlilik Politikası", description: `${SITE.shortName} gizlilik politikası — kişisel bilgilerin toplanması, kullanımı ve korunması.` })} />
     <Content title="Gizlilik Politikası">
       <h2>Amaç</h2>
       <p>
@@ -155,5 +159,6 @@ export default function Page() {
         ulaşabilirsiniz.
       </p>
     </Content>
+    </>
   );
 }

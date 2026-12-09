@@ -1,5 +1,7 @@
 import { Content } from "@/components/content/ContentPage";
 import { SITE } from "@/lib/constants";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { webPageJsonLd } from "@/lib/business-jsonld";
 
 export const metadata = {
   title: "Kiralama Koşulları",
@@ -8,6 +10,8 @@ export const metadata = {
 
 export default function Page() {
   return (
+    <>
+    <JsonLd data={webPageJsonLd({ path: "/kiralama-kosullari", name: "Kiralama Koşulları", description: `${SITE.shortName} araç kiralama koşulları — sürücü, teslimat, sigorta, ödeme ve iptal kuralları.` })} />
     <Content title="Kiralama Koşulları">
       <h2>Sürücü Bilgisi</h2>
       <p>
@@ -210,5 +214,6 @@ export default function Page() {
         </li>
       </ul>
     </Content>
+    </>
   );
 }

@@ -2,6 +2,8 @@ import { VehicleCatalog } from "@/components/vehicles/VehicleCatalog";
 import { SearchBar } from "@/components/search/SearchBar";
 import { PageIntro } from "@/components/content/PageIntro";
 import { loadPublicVehicles } from "@/lib/public-vehicles";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { itemListJsonLd } from "@/lib/business-jsonld";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,17 @@ export default async function AracModelleriPage({
   const vehicles = await loadPublicVehicles();
 
   return (
+    <>
+    <JsonLd
+      data={itemListJsonLd({
+        path: "/arac-modelleri",
+        name: "Araç Modelleri",
+        items: vehicles.map((vehicle) => ({
+          name: vehicle.name.replace(" Araç Kiralama", ""),
+          path: `/arac/${vehicle.slug}`,
+        })),
+      })}
+    />
     <div className="container-page py-10 lg:py-14">
       <PageIntro title="catalog.title" sub="catalog.sub" />
       <div className="my-8">
@@ -29,5 +42,6 @@ export default async function AracModelleriPage({
       </div>
       <VehicleCatalog vehicles={vehicles} initialGroup={params.group} />
     </div>
+    </>
   );
 }

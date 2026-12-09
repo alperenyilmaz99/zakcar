@@ -453,6 +453,8 @@ export function faqJsonLd(locale: Locale = "tr") {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    url: "https://www.zakrentacar.com/sik-sorulan-sorular",
+    publisher: { "@id": "https://www.zakrentacar.com/#autorental" },
     mainEntity: allFaqItems().map((item) => ({
       "@type": "Question",
       name: item.q[locale],

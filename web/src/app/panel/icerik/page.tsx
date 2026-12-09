@@ -36,7 +36,14 @@ type ContentResponse = {
   homeGap?: { configured: boolean; copy: HomeGapCopy };
   error?: string;
 };
-type GenerateResponse = { error?: string; stored?: "file" | "supabase" | "both" };
+type GenerateResponse = { error?: string; stored?: "file" | "supabase" | "both"; translated?: boolean; translationError?: string };
+
+function savedBlogNote(payload: GenerateResponse): string {
+  const base = STORE_NOTE[payload.stored || "file"] || "Yazı eklendi.";
+  if (payload.translationError) return `${base} Çeviri yapılamadı: ${payload.translationError}`;
+  if (payload.translated) return `${base} İngilizce, Almanca, Arapça ve Rusça metin ile adresler hazır.`;
+  return base;
+}
 
 const STORE_NOTE: Record<string, string> = {
   file: "Yerel dosyaya yazıldı. Canlı sitede kalması için supabase/content.sql dosyasını SQL Editor’da çalıştırın.",
@@ -148,7 +155,7 @@ export default function PanelContentPage() {
       });
       const payload = (await res.json()) as GenerateResponse;
       if (!res.ok) throw new Error(payload.error || "Üretilemedi");
-      setNote(STORE_NOTE[payload.stored || "file"] || "");
+      setNote(kind === "blog" ? savedBlogNote(payload) : STORE_NOTE[payload.stored || "file"] || "");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Üretilemedi");
@@ -392,7 +399,7 @@ export default function PanelContentPage() {
         if (current) URL.revokeObjectURL(current);
         return "";
       });
-      setNote("Yazı eklendi ve blog listesinde görünür.");
+      setNote(savedBlogNote(payload));
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Yazı kaydedilemedi");

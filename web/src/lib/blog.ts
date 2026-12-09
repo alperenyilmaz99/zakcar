@@ -1,6 +1,8 @@
 import posts from "@/data/blog-posts.json";
 import type { BlogPost } from "@/lib/blog-types";
 import { listGeneratedPosts, listHiddenKeys, readContentFile } from "@/lib/generated-content";
+import { loadStoredBlogI18n } from "@/lib/blog-i18n";
+import { canonicalBlogSlug } from "@/lib/blog-slugs";
 
 export type { BlogPost } from "@/lib/blog-types";
 
@@ -20,6 +22,7 @@ export function getAllBlogSlugs(): string[] {
 }
 
 export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
+  loadStoredBlogI18n();
   const [generated, hiddenList] = await Promise.all([listGeneratedPosts(), listHiddenKeys("post")]);
   const hidden = new Set(hiddenList);
   const seen = new Set(generated.map((post) => post.slug));
@@ -27,7 +30,9 @@ export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
 }
 
 export async function getPublishedBlogPost(slug: string): Promise<BlogPost | undefined> {
-  if ((await listHiddenKeys("post")).includes(slug)) return undefined;
-  const generated = (await listGeneratedPosts()).find((post) => post.slug === slug);
-  return generated || getBlogPost(slug);
+  loadStoredBlogI18n();
+  const posts = await getPublishedBlogPosts();
+  const canonical = canonicalBlogSlug(slug) || slug;
+  if ((await listHiddenKeys("post")).includes(canonical)) return undefined;
+  return posts.find((post) => post.slug === canonical);
 }

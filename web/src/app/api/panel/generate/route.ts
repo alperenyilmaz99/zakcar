@@ -8,6 +8,7 @@ import {
   saveGeneratedReview,
 } from "@/lib/generated-content";
 import { bearerToken, createServerSupabase } from "@/lib/supabase/server";
+import { translateAndStorePost } from "@/lib/blog-i18n";
 
 async function staffClient(req: Request) {
   const token = bearerToken(req);
@@ -45,7 +46,15 @@ export async function POST(req: Request) {
         existing.map((item) => item.title),
       );
       const stored = await saveGeneratedPost(post, staff);
-      return NextResponse.json({ kind, stored, post });
+      let translated = false;
+      let translationError = "";
+      try {
+        await translateAndStorePost(post, staff);
+        translated = true;
+      } catch (error) {
+        translationError = error instanceof Error ? error.message : "Çeviri yapılamadı.";
+      }
+      return NextResponse.json({ kind, stored, post, translated, translationError });
     }
     if (kind === "review") {
       const reviews = await listReviews();

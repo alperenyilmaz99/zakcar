@@ -47,6 +47,35 @@ function isTarget(locale: string): locale is TargetLocale {
   return (TARGETS as readonly string[]).includes(locale);
 }
 
+const panelMemory = new Map<TargetLocale, Record<string, Entry>>();
+
+function panelFile(): string {
+  const dir = path.dirname(cacheFile("en"));
+  return path.join(dir, "panel.json");
+}
+
+function readPanelFile(): Record<string, Partial<Record<TargetLocale, Entry>>> {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(panelFile(), "utf8")) as {
+      posts?: Record<string, Partial<Record<TargetLocale, Entry>>>;
+    };
+    return parsed.posts || {};
+  } catch {
+    return {};
+  }
+}
+
+export function rememberPostTranslation(locale: string, slug: string, entry: Entry) {
+  if (!isTarget(locale) || !entry.title) return;
+  const current = panelMemory.get(locale) ?? {};
+  current[slug] = entry;
+  panelMemory.set(locale, current);
+}
+
+function panelEntry(locale: TargetLocale, slug: string): Entry | undefined {
+  return panelMemory.get(locale)?.[slug] || readPanelFile()[slug]?.[locale];
+}
+
 function show(text: string): string {
   return text.replaceAll("IGA", "IST");
 }
@@ -55,7 +84,7 @@ export async function localizePosts<T extends BlogPost>(posts: T[], locale: stri
   if (!isTarget(locale)) return posts;
   const cache = readCache(locale);
   return posts.map((post) => {
-    const entry = cache[post.slug];
+    const entry = cache[post.slug]?.title ? cache[post.slug] : panelEntry(locale, post.slug);
     if (!entry?.title) return post;
     return {
       ...post,

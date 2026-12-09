@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { BlogPostClient } from "@/components/blog/BlogPostClient";
 import { getAllBlogSlugs, getPublishedBlogPost } from "@/lib/blog";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { blogPostJsonLd } from "@/lib/business-jsonld";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -25,5 +27,10 @@ export default async function BlogPostPage({ params }: Props) {
   const post = await getPublishedBlogPost(slug);
   if (!post) notFound();
 
-  return <BlogPostClient post={post} />;
+  return (
+    <>
+      <JsonLd data={blogPostJsonLd(post)} />
+      <BlogPostClient post={post} />
+    </>
+  );
 }

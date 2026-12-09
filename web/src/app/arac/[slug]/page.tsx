@@ -4,6 +4,8 @@ import { SearchBar } from "@/components/search/SearchBar";
 import { vehicleImagePath } from "@/lib/data";
 import { findPublicVehicle, loadPublicVehicles } from "@/lib/public-vehicles";
 import { VehicleDetailInfo } from "@/components/vehicles/VehicleDetailInfo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { vehicleJsonLd } from "@/lib/business-jsonld";
 
 export async function generateStaticParams() {
   const { getAllVehicleSlugs } = await import("@/lib/data");
@@ -25,6 +27,8 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
   if (!vehicle) notFound();
 
   return (
+    <>
+    <JsonLd data={vehicleJsonLd(vehicle)} />
     <div className="container-page py-10 lg:py-14">
       <div className="grid gap-10 lg:grid-cols-2">
         <div className="card overflow-hidden p-6">
@@ -54,5 +58,6 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
         <SearchBar compact />
       </div>
     </div>
+    </>
   );
 }

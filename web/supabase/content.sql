@@ -224,3 +224,6 @@ create policy site_home_gap_staff_write on public.site_home_gap
 
 grant select on public.site_home_gap to anon, authenticated;
 grant insert, update, delete on public.site_home_gap to authenticated;
+
+-- Panelden eklenen blogun diğer dilleri. Bir kez çalıştırın.
+alter table public.site_posts add column if not exists i18n jsonb not null default '{}'::jsonb;

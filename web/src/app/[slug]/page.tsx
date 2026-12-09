@@ -20,6 +20,8 @@ import {
 import { FooterServicePage } from "@/components/content/FooterServicePage";
 import { footerServicePage } from "@/lib/generated-content";
 import { filterPublicVehicles, findPublicVehicle, loadPublicVehicles } from "@/lib/public-vehicles";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { serviceJsonLd } from "@/lib/business-jsonld";
 
 export const dynamic = "force-dynamic";
 
@@ -89,26 +91,29 @@ export default async function DynamicLandingPage({
     const article = airportArticleId(slug);
     const saved = article ? (await loadAirportCards()).items.find((item) => item.href === `/${slug}`) : undefined;
     return (
-      <div className="container-page py-10 lg:py-14">
-        <SearchResultsHeading office={searchOffice} />
-        <div className="my-8">
-          <SearchBar
-            defaultPickup={searchOffice}
-            defaultDrop={query.drop}
-            defaultFrom={from || undefined}
-            defaultTo={to || undefined}
-            syncUrl={Boolean(from && to)}
-            compact
-          />
-        </div>
-        <VehicleCatalog vehicles={vehicles} />
-        {article ? (
-          <div className="mt-16">
-            <AirportArticle airport={article} customDetail={saved?.detail} />
+      <>
+        <JsonLd data={officeService(slug, searchOffice)} />
+        <div className="container-page py-10 lg:py-14">
+          <SearchResultsHeading office={searchOffice} />
+          <div className="my-8">
+            <SearchBar
+              defaultPickup={searchOffice}
+              defaultDrop={query.drop}
+              defaultFrom={from || undefined}
+              defaultTo={to || undefined}
+              syncUrl={Boolean(from && to)}
+              compact
+            />
           </div>
-        ) : null}
-        <CleanSearchUrl />
-      </div>
+          <VehicleCatalog vehicles={vehicles} />
+          {article ? (
+            <div className="mt-16">
+              <AirportArticle airport={article} customDetail={saved?.detail} />
+            </div>
+          ) : null}
+          <CleanSearchUrl />
+        </div>
+      </>
     );
   }
 
@@ -116,19 +121,33 @@ export default async function DynamicLandingPage({
   const seo = resolveSeoPage(slug) ?? (district ? seoForDistrict(district) : null);
   if (!seo && searchOffice) {
     return (
-      <div className="container-page py-10 lg:py-14">
-        <SearchResultsHeading office={searchOffice} />
-        <div className="my-8">
-          <SearchBar defaultPickup={searchOffice} compact />
+      <>
+        <JsonLd data={officeService(slug, searchOffice)} />
+        <div className="container-page py-10 lg:py-14">
+          <SearchResultsHeading office={searchOffice} />
+          <div className="my-8">
+            <SearchBar defaultPickup={searchOffice} compact />
+          </div>
+          <VehicleCatalog vehicles={vehicles} />
         </div>
-        <VehicleCatalog vehicles={vehicles} />
-      </div>
+      </>
     );
   }
   if (!seo) {
     const service = await footerServicePage(slug);
     if (!service) notFound();
-    return <FooterServicePage title={service.label} body={service.body} />;
+    return (
+      <>
+        <JsonLd
+          data={serviceJsonLd({
+            path: `/${slug}`,
+            name: service.label,
+            description: service.body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180),
+          })}
+        />
+        <FooterServicePage title={service.label} body={service.body} />
+      </>
+    );
   }
   const article = airportArticleId(slug);
   const saved = article
@@ -140,7 +159,28 @@ export default async function DynamicLandingPage({
     ? filterPublicVehicles(vehicles, { group: seo.filterGroup, brand: seo.filterBrand })
     : [];
 
+  const areaName = article === "saw"
+    ? "Sabiha Gökçen Havalimanı"
+    : article === "iga"
+      ? "İstanbul Havalimanı"
+      : district
+        ? district.name
+        : seo.type === "city"
+          ? seo.title.replace(" Araç Kiralama", "")
+          : seo.type === "airport"
+            ? seo.title.replace(" Araç Kiralama", "")
+            : undefined;
+
   return (
+    <>
+      <JsonLd
+        data={serviceJsonLd({
+          path: `/${slug}`,
+          name: seo.title,
+          description: seo.description,
+          areaName,
+        })}
+      />
     <div className="container-page py-10 lg:py-14">
       {isServiceArticle(slug) ? (
         <ServiceHeading slug={slug} />
@@ -183,5 +223,16 @@ export default async function DynamicLandingPage({
         <LandingFallback />
       )}
     </div>
+    </>
   );
+}
+
+function officeService(slug: string, office: "saw" | "iga" | "merkez") {
+  const areaName = office === "saw" ? "Sabiha Gökçen Havalimanı" : office === "iga" ? "İstanbul Havalimanı" : "Pendik, İstanbul";
+  return serviceJsonLd({
+    path: `/${slug}`,
+    name: SEARCH_TITLE[office],
+    description: `${SEARCH_TITLE[office]}. Teslim 7/24.`,
+    areaName,
+  });
 }

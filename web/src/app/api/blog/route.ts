@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublishedBlogPosts } from "@/lib/blog";
 import { localizePosts } from "@/lib/blog-translate";
+import { blogSlugFor } from "@/lib/blog-slugs";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   const localized = await localizePosts(posts, locale);
   return NextResponse.json(
     localized.map((post) => ({
-      slug: post.slug,
+      slug: blogSlugFor(post.slug, locale) || post.slug,
       title: post.title,
       excerpt: post.excerpt,
       image: post.image,

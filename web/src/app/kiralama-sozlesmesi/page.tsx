@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Content } from "@/components/content/ContentPage";
 import { SITE } from "@/lib/constants";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { webPageJsonLd } from "@/lib/business-jsonld";
 
 export const metadata = {
   title: "Kiralama Sözleşmesi",
@@ -9,6 +11,8 @@ export const metadata = {
 
 export default function Page() {
   return (
+    <>
+    <JsonLd data={webPageJsonLd({ path: "/kiralama-sozlesmesi", name: "Kiralama Sözleşmesi", description: `${SITE.shortName} motorlu kara taşıtı kiralama sözleşmesi — taraflar, kullanım, ödeme, sigorta ve iade.` })} />
     <Content title="Kiralama Sözleşmesi">
       <p>
         İşbu metin, {SITE.name} (“{SITE.shortName}” veya “Kiralayan”) ile aracı teslim alan gerçek
@@ -112,5 +116,6 @@ export default function Page() {
         <Link href="/kiralama-kosullari">Kiralama Koşulları</Link> sayfalarındadır.
       </p>
     </Content>
+    </>
   );
 }
