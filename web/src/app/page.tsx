@@ -1,5 +1,6 @@
 import { Hero } from "@/components/home/Hero";
 import { HomeSections } from "@/components/home/HomeSections";
+import { autoRentalJsonLd } from "@/lib/business-jsonld";
 import { getPublishedBlogPosts } from "@/lib/blog";
 import { listHeroLines, listHeroOrder, listHiddenKeys, listHomeGap, listPopularVehicleSlugs, listReviews } from "@/lib/generated-content";
 import { heroSlideOrder } from "@/lib/hero-order";
@@ -33,6 +34,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(autoRentalJsonLd) }} />
       <Hero backdrop={backdrop} lines={heroLines} order={heroSlideOrder(heroLines.map((line) => line.id), heroOrder)} />
       <HomeSections
         vehicles={vehicles}
