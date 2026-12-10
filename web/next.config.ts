@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/:path*.html", destination: "/:path*", permanent: true },
+      {
+        source: "/:path((?!google6041735454adf865\\.html$).*).html",
+        destination: "/:path*",
+        permanent: true,
+      },
       { source: "/index.html", destination: "/", permanent: true },
       {
         source: "/blog/musteri-hikayeleri-saw-rent-a-car-ile-unutulmaz-seyahat-anilari",
