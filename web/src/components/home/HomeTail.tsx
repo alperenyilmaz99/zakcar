@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { HOME_REVIEW_CARDS } from "@/lib/home-reviews";
+import { localizedSavedReview } from "@/lib/review-i18n";
 import { defaultPromos, localizedPromo, type PromoCover } from "@/lib/promo";
 
 export type HomePost = {
@@ -80,13 +81,16 @@ export function HomeTail({
           </div>
           <ReviewMarquee
             items={[
-              ...savedReviews.map((review) => ({
-                id: review.id,
-                title: t("home.reviewCard"),
-                body: review.body,
-                author: review.author,
-                place: review.location,
-              })),
+              ...savedReviews.map((review) => {
+                const copy = localizedSavedReview(review, locale);
+                return {
+                  id: review.id,
+                  title: t("home.reviewCard"),
+                  body: copy.body,
+                  author: review.author,
+                  place: copy.location,
+                };
+              }),
               ...HOME_REVIEW_CARDS.filter((review) => !hiddenReviewIds.includes(review.id)).map((review) => {
                 const copy = review.copy[locale];
                 return {
