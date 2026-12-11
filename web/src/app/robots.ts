@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { SITE_ORIGIN } from "@/lib/business-jsonld";
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zakcar.com";
+const BASE = SITE_ORIGIN;
 
 export default function robots(): MetadataRoute.Robots {
   return {

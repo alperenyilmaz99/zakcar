@@ -11,6 +11,10 @@ import { DEFAULT_FOOTER_SERVICES, type FooterService } from "@/lib/footer-servic
 const AIRPORTS = [
   { href: "/sabiha-gokcen-havalimani-arac-kiralama", labelKey: "footer.airportSaw" as const },
   { href: "/istanbul-havalimani-arac-kiralama", labelKey: "footer.airportIga" as const },
+  { href: "/sabiha-gokcen-havalimani-kredi-kartsiz-arac-kiralama", labelKey: "home.gap.linkSawCard" as const },
+  { href: "/istanbul-havalimani-kredi-kartsiz-arac-kiralama", labelKey: "home.gap.linkIstCard" as const },
+  { href: "/sabiha-gokcen-havalimani-findeks-sorgusuz-arac-kiralama", labelKey: "home.gap.linkSawFindeks" as const },
+  { href: "/istanbul-havalimani-findeks-sorgusuz-arac-kiralama", labelKey: "home.gap.linkIstFindeks" as const },
 ];
 
 const POPULAR_CARS = [
@@ -205,8 +209,13 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="container-page border-t border-white/10 pb-20 pt-4 text-xs text-white/45">
-        © {new Date().getFullYear()} {SITE.name}. {t("footer.rights")}
+      <div className="container-page flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pb-20 pt-4 text-xs text-white/45">
+        <p>
+          © {new Date().getFullYear()} {SITE.name}. {t("footer.rights")}
+        </p>
+        <Link href="/sitemap.xml" className="underline-offset-2 hover:text-white hover:underline">
+          {t("footer.sitemap")}
+        </Link>
       </div>
     </footer>
   );

@@ -3,8 +3,9 @@ import { getPublishedBlogPosts } from "@/lib/blog";
 import { getAllSeoSlugs } from "@/lib/data";
 import { loadPublicVehicles } from "@/lib/public-vehicles";
 import { loadDistricts } from "@/lib/district-store";
+import { SITE_ORIGIN } from "@/lib/business-jsonld";
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zakcar.com";
+const BASE = SITE_ORIGIN;
 
 export const dynamic = "force-dynamic";
 
