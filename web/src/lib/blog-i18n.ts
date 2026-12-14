@@ -199,12 +199,30 @@ ${JSON.stringify(source)}`;
     /* canlı ortam dosyaya yazamayabilir */
   }
   hydratePostI18n(post.slug, i18n);
-  loadBlogSlugMap({ [post.slug]: slugMap(i18n) });
+  const slugs = slugMap(i18n);
+  loadBlogSlugMap({ [post.slug]: slugs });
+  writeSlugMap(post.slug, slugs);
 
   if (!staff) return;
   const { error } = await staff.from("site_posts").update({ i18n }).eq("slug", post.slug);
   if (error && !/i18n|schema cache|PGRST204|42703|could not find/i.test(error.message || "")) {
     throw new Error(error.message);
+  }
+}
+
+function writeSlugMap(canonical: string, slugs: BlogSlugMap) {
+  const candidates = [
+    path.join(process.cwd(), "src", "data", "blog-slug-map.json"),
+    path.join(process.cwd(), "web", "src", "data", "blog-slug-map.json"),
+  ];
+  const file = candidates.find((item) => fs.existsSync(item));
+  if (!file) return;
+  try {
+    const current = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, BlogSlugMap>;
+    current[canonical] = { ...current[canonical], ...slugs };
+    fs.writeFileSync(file, JSON.stringify(current, null, 2) + "\n", "utf8");
+  } catch {
+    /* canlı ortam dosyaya yazamayabilir */
   }
 }
 

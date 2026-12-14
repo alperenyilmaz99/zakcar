@@ -101,9 +101,12 @@ export const ELITCAR_ORDER: string[] = [
 
 export const GROUP_RANK: Record<string, number> = {
   Ekonomik: 0,
-  SUV: 1,
-  Minibüs: 2,
-  Lüks: 3,
+  Orta: 1,
+  Lüks: 2,
+  Üst: 3,
+  SUV: 4,
+  Minibüs: 5,
+  Minivan: 6,
 };
 
 /** Grup düzeltmeleri (Elitcar kart etiketleri) */

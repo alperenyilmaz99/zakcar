@@ -27,10 +27,13 @@ export const NAV = {
     { href: "/iletisim", label: "İletişim" },
   ],
   vehicles: [
-    { href: "/4x4-suv-arac-kiralama", label: "SUV" },
-    { href: "/7-10-kisilik-arac-kiralama", label: "7-10 Kişilik" },
     { href: "/ekonomik-arac-kiralama", label: "Ekonomik" },
+    { href: "/orta-sinif-arac-kiralama", label: "Orta" },
     { href: "/luks-arac-kiralama", label: "Lüks" },
+    { href: "/ust-sinif-arac-kiralama", label: "Üst" },
+    { href: "/4x4-suv-arac-kiralama", label: "SUV" },
+    { href: "/7-10-kisilik-arac-kiralama", label: "Minibüs" },
+    { href: "/minivan-arac-kiralama", label: "Minivan" },
   ],
   services: [
     { href: "/kredi-kartsiz-arac-kiralama", label: "Kredi Kartsız" },

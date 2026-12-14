@@ -1,7 +1,8 @@
 import { getVehicles } from "@/lib/data";
 import { formatTryAmount } from "@/lib/format";
 import { createServerSupabase, hasServerSupabase } from "@/lib/supabase/server";
-import { ELITCAR_ORDER, GROUP_RANK } from "@/lib/sort-order";
+import { listVehicleOrder } from "@/lib/vehicle-order-store";
+import { orderVehicles } from "@/lib/vehicle-order";
 import type { Vehicle } from "@/lib/types";
 
 type ModelRow = {
@@ -19,19 +20,6 @@ type ModelRow = {
   banner_url: string | null;
   summary: string | null;
 };
-
-function sortVehicles(list: Vehicle[]): Vehicle[] {
-  const rank = new Map(ELITCAR_ORDER.map((slug, index) => [slug, index]));
-  return [...list].sort((a, b) => {
-    const ga = GROUP_RANK[a.group] ?? 99;
-    const gb = GROUP_RANK[b.group] ?? 99;
-    if (ga !== gb) return ga - gb;
-    const oa = rank.get(a.slug) ?? 10_000;
-    const ob = rank.get(b.slug) ?? 10_000;
-    if (oa !== ob) return oa - ob;
-    return a.name.localeCompare(b.name, "tr");
-  });
-}
 
 function toVehicle(row: ModelRow, stock?: Vehicle): Vehicle {
   const rawName = (row.name || "").trim() || stock?.name || row.slug;
@@ -56,18 +44,23 @@ function toVehicle(row: ModelRow, stock?: Vehicle): Vehicle {
 
 export async function loadPublicVehicles(): Promise<Vehicle[]> {
   const stock = new Map(getVehicles().map((vehicle) => [vehicle.slug, vehicle]));
-  if (!hasServerSupabase()) return getVehicles();
-  try {
-    const supabase = createServerSupabase();
-    const { data, error } = await supabase
-      .from("vehicle_models")
-      .select("slug,name,brand,brand_slug,vehicle_group,fuel,transmission,capacity,daily_price_try,deposit_try,image_url,banner_url,summary")
-      .eq("is_active", true);
-    if (error || !data) return getVehicles();
-    return sortVehicles((data as ModelRow[]).filter((row) => row.slug).map((row) => toVehicle(row, stock.get(row.slug))));
-  } catch {
-    return getVehicles();
+  let list = getVehicles();
+  if (hasServerSupabase()) {
+    try {
+      const supabase = createServerSupabase();
+      const { data, error } = await supabase
+        .from("vehicle_models")
+        .select("slug,name,brand,brand_slug,vehicle_group,fuel,transmission,capacity,daily_price_try,deposit_try,image_url,banner_url,summary")
+        .eq("is_active", true);
+      if (!error && data) {
+        list = (data as ModelRow[]).filter((row) => row.slug).map((row) => toVehicle(row, stock.get(row.slug)));
+      }
+    } catch {
+      list = getVehicles();
+    }
   }
+  const order = await listVehicleOrder();
+  return orderVehicles(list, order.configured ? order.slugs : null);
 }
 
 export function findPublicVehicle(vehicles: Vehicle[], slug: string): Vehicle | undefined {

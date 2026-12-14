@@ -10,8 +10,7 @@ import { useSearch } from "@/hooks/useSearch";
 import { resolveOfficeId } from "@/lib/offices";
 import { includedKm, rentalDays } from "@/lib/extras";
 import { localizeHref } from "@/lib/localized-paths";
-
-const GROUPS = ["Ekonomik", "SUV", "Minibüs", "Lüks"] as const;
+import { VEHICLE_GROUPS } from "@/lib/vehicle-groups";
 const FUELS = ["Elektrik", "Dizel", "Benzin", "Hibrit"] as const;
 const TRANSMISSIONS = ["Otomatik", "Manuel"] as const;
 
@@ -85,10 +84,11 @@ export function VehicleCatalog({ vehicles, initialGroup }: VehicleCatalogProps) 
           <h2 className="text-sm font-semibold text-ink">{t("catalog.sidebar")}</h2>
 
           <FilterBox title={t("catalog.group")}>
-            {GROUPS.map((g) => (
+            {VEHICLE_GROUPS.map((g) => (
               <CheckRow
                 key={g}
                 label={specLabel(locale, g)}
+                count={vehicles.filter((vehicle) => vehicle.group === g).length}
                 checked={groups.includes(g)}
                 onChange={() => setGroups((prev) => toggleValue(prev, g))}
               />
@@ -161,10 +161,12 @@ function FilterBox({ title, children }: { title: string; children: React.ReactNo
 
 function CheckRow({
   label,
+  count,
   checked,
   onChange,
 }: {
   label: string;
+  count?: number;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -176,7 +178,8 @@ function CheckRow({
         onChange={onChange}
         className="h-4 w-4 rounded border-surface-border text-brand focus:ring-brand"
       />
-      {label}
+      <span className="min-w-0 flex-1">{label}</span>
+      {count != null ? <span className="text-ink-muted">{count}</span> : null}
     </label>
   );
 }

@@ -38,7 +38,7 @@ export function SegmentSection() {
           <p className="mx-auto mt-3 max-w-2xl text-sm text-ink-muted sm:text-base">{t("seg.sub")}</p>
         </div>
 
-        <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:gap-6">
+        <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6">
           {SEGMENTS.map((seg) => (
             <div key={seg.id} className="flex flex-col items-center text-center">
               <div className="relative mb-5 h-[120px] w-full max-w-[220px]">

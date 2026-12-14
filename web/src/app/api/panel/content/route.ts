@@ -24,6 +24,7 @@ import {
   listPopularVehicleSlugs,
   savePopularVehicleSlugs,
 } from "@/lib/generated-content";
+import { saveVehicleOrder } from "@/lib/vehicle-order-store";
 import { heroSlideOrder } from "@/lib/hero-order";
 import { pickPopularVehicles } from "@/lib/popular-vehicles";
 import { loadPublicVehicles } from "@/lib/public-vehicles";
@@ -308,6 +309,13 @@ export async function POST(req: Request) {
       const slugs = Array.isArray(body.slugs) ? body.slugs.filter((item): item is string => typeof item === "string") : [];
       const catalog = (await loadPublicVehicles()).map((vehicle) => vehicle.slug);
       const stored = await savePopularVehicleSlugs(slugs, catalog, staff);
+      return NextResponse.json({ stored });
+    }
+
+    if (body.kind === "vehicle-order") {
+      const slugs = Array.isArray(body.slugs) ? body.slugs.filter((item): item is string => typeof item === "string") : [];
+      const catalog = (await loadPublicVehicles()).map((vehicle) => vehicle.slug);
+      const stored = await saveVehicleOrder(slugs, catalog, staff);
       return NextResponse.json({ stored });
     }
 

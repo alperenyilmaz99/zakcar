@@ -1,3 +1,5 @@
+import storedSlugs from "@/data/blog-slug-map.json";
+
 export const BLOG_LOCALES = ["en", "de", "ar", "ru"] as const;
 export type BlogLocale = (typeof BLOG_LOCALES)[number];
 
@@ -45,3 +47,5 @@ export function localeOfBlogSlug(slug: string): BlogLocale | null {
   }
   return null;
 }
+
+loadBlogSlugMap(storedSlugs as Record<string, BlogSlugMap>);

@@ -1,6 +1,6 @@
 import type { MessageKey } from "@/lib/i18n";
 
-export const SEGMENT_IDS = ["eco", "sedan", "lux", "suv", "offroad", "van"] as const;
+export const SEGMENT_IDS = ["eco", "orta", "lux", "ust", "suv", "van", "minivan"] as const;
 
 export type SegmentId = (typeof SEGMENT_IDS)[number];
 
@@ -25,13 +25,13 @@ export const SEGMENTS: SegmentDef[] = [
     label: "Ekonomik",
   },
   {
-    id: "sedan",
-    href: "/sedan-arac-kiralama",
-    title: "seg.sedan.title",
-    desc: "seg.sedan.desc",
+    id: "orta",
+    href: "/orta-sinif-arac-kiralama",
+    title: "seg.orta.title",
+    desc: "seg.orta.desc",
     image: "/assets/images/vehicles/png/fiat-yeni-egea-sedan.png",
-    alt: "Sedan araç",
-    label: "Sedan",
+    alt: "Orta sınıf araç",
+    label: "Orta",
   },
   {
     id: "lux",
@@ -43,6 +43,15 @@ export const SEGMENTS: SegmentDef[] = [
     label: "Lüks",
   },
   {
+    id: "ust",
+    href: "/ust-sinif-arac-kiralama",
+    title: "seg.ust.title",
+    desc: "seg.ust.desc",
+    image: "/assets/images/vehicles/png/mercedes-c-200.png",
+    alt: "Üst sınıf araç",
+    label: "Üst",
+  },
+  {
     id: "suv",
     href: "/4x4-suv-arac-kiralama",
     title: "seg.suv.title",
@@ -52,15 +61,6 @@ export const SEGMENTS: SegmentDef[] = [
     label: "SUV",
   },
   {
-    id: "offroad",
-    href: "/4x4-suv-arac-kiralama",
-    title: "seg.offroad.title",
-    desc: "seg.offroad.desc",
-    image: "/assets/images/vehicles/png/dacia-duster.png",
-    alt: "4x4 araç",
-    label: "4x4 / Arazi",
-  },
-  {
     id: "van",
     href: "/7-10-kisilik-arac-kiralama",
     title: "seg.van.title",
@@ -68,6 +68,15 @@ export const SEGMENTS: SegmentDef[] = [
     image: "/assets/images/vehicles/png/citroen-jumpy-8-1.png",
     alt: "Minibüs",
     label: "Minibüs",
+  },
+  {
+    id: "minivan",
+    href: "/minivan-arac-kiralama",
+    title: "seg.minivan.title",
+    desc: "seg.minivan.desc",
+    image: "/assets/images/vehicles/png/fiat-doblo.png",
+    alt: "Minivan",
+    label: "Minivan",
   },
 ];
 

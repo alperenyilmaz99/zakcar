@@ -2,7 +2,9 @@ import { districtBySlug, districtSlugs } from "./districts";
 import type { VehicleCatalog, Vehicle, Office, SeoPage } from "./types";
 import vehiclesData from "@/data/vehicles.json";
 import officesData from "@/data/offices.json";
-import { ELITCAR_ORDER, GROUP_OVERRIDES, GROUP_RANK, META_OVERRIDES } from "./sort-order";
+import { GROUP_OVERRIDES, META_OVERRIDES } from "./sort-order";
+import { orderVehicles } from "./vehicle-order";
+import { VEHICLE_GROUPS } from "./vehicle-groups";
 
 const catalog = vehiclesData as VehicleCatalog;
 
@@ -21,16 +23,7 @@ function enrich(v: Vehicle): Vehicle {
 }
 
 function sortVehicles(list: Vehicle[]): Vehicle[] {
-  const rank = new Map(ELITCAR_ORDER.map((slug, i) => [slug, i]));
-  return [...list].sort((a, b) => {
-    const ga = GROUP_RANK[a.group] ?? 99;
-    const gb = GROUP_RANK[b.group] ?? 99;
-    if (ga !== gb) return ga - gb;
-    const oa = rank.get(a.slug) ?? 10_000;
-    const ob = rank.get(b.slug) ?? 10_000;
-    if (oa !== ob) return oa - ob;
-    return a.name.localeCompare(b.name, "tr");
-  });
+  return orderVehicles(list);
 }
 
 const vehiclesSorted = sortVehicles(catalog.vehicles.map(enrich));
@@ -39,7 +32,7 @@ export function getCatalog(): VehicleCatalog {
   return {
     ...catalog,
     vehicles: vehiclesSorted,
-    groups: ["Ekonomik", "SUV", "Minibüs", "Lüks"],
+    groups: [...VEHICLE_GROUPS],
   };
 }
 
@@ -48,7 +41,7 @@ export function getVehicles(): Vehicle[] {
 }
 
 export function getGroups(): string[] {
-  return ["Ekonomik", "SUV", "Minibüs", "Lüks"];
+  return [...VEHICLE_GROUPS];
 }
 
 export function getBrands(): string[] {
@@ -84,10 +77,13 @@ export function brandSlug(name: string): string {
 }
 
 const GROUP_PAGES: Record<string, string> = {
-  "4x4-suv-arac-kiralama": "SUV",
   "ekonomik-arac-kiralama": "Ekonomik",
+  "orta-sinif-arac-kiralama": "Orta",
   "luks-arac-kiralama": "Lüks",
+  "ust-sinif-arac-kiralama": "Üst",
+  "4x4-suv-arac-kiralama": "SUV",
   "7-10-kisilik-arac-kiralama": "Minibüs",
+  "minivan-arac-kiralama": "Minivan",
 };
 
 const CITY_PAGES: Record<string, string> = {

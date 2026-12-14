@@ -18,15 +18,19 @@ import {
 import { STATUS_LABEL } from "@/lib/panel-data";
 import type { FleetStatus, FleetVehicle, Rental } from "@/lib/panel-types";
 import { FleetStatusBadge, RentalStatusBadge, formatDateTime, formatRelative } from "@/components/panel/Badges";
+import { VehicleOrder } from "@/components/panel/VehicleOrder";
 import { imageFromTag } from "@/lib/car-image-tag";
+import { VEHICLE_GROUPS } from "@/lib/vehicle-groups";
 
 const FILTERS: Array<FleetStatus | "hepsi"> = ["hepsi", "musait", "kirada", "rezerveli", "bakimda"];
-const GROUPS = ["Ekonomik", "SUV", "Minibüs", "Lüks"] as const;
-const FUELS = ["Benzin", "Dizel", "Elektrik"] as const;
+const GROUPS = VEHICLE_GROUPS;
+const FUELS = ["Benzin", "Dizel", "Hibrit", "Elektrik"] as const;
+const SEATS = ["2", "4", "5", "6", "7", "8", "9", "10", "8+1"] as const;
 const GEARS = ["Manuel", "Otomatik"] as const;
 
 function asFuel(value: string | null | undefined): (typeof FUELS)[number] {
   const text = (value || "").toLocaleLowerCase("tr");
+  if (text.includes("hibrit") || text.includes("hybrid")) return "Hibrit";
   if (text.includes("elektr")) return "Elektrik";
   if (text.includes("dizel")) return "Dizel";
   return "Benzin";
@@ -34,6 +38,14 @@ function asFuel(value: string | null | undefined): (typeof FUELS)[number] {
 
 function asGear(value: string | null | undefined): (typeof GEARS)[number] {
   return (value || "").toLocaleLowerCase("tr").includes("otomat") ? "Otomatik" : "Manuel";
+}
+
+function asSeat(value: string | null | undefined): string {
+  return (value || "").trim() || "5";
+}
+
+function seatOptions(current: string): string[] {
+  return SEATS.includes(current as (typeof SEATS)[number]) ? [...SEATS] : [current, ...SEATS];
 }
 
 function asGroup(value: string | null | undefined): string {
@@ -59,16 +71,22 @@ function VehiclesInner() {
   const [adding, setAdding] = useState(false);
   const [models, setModels] = useState<FleetModelOption[]>([]);
   const [newModelId, setNewModelId] = useState("");
+  const [newBrand, setNewBrand] = useState("");
+  const [newName, setNewName] = useState("");
   const [newGroup, setNewGroup] = useState<string>(GROUPS[0]);
   const [newGear, setNewGear] = useState<(typeof GEARS)[number]>("Manuel");
   const [newFuelType, setNewFuelType] = useState<(typeof FUELS)[number]>("Benzin");
+  const [newSeats, setNewSeats] = useState("5");
   const [newKm, setNewKm] = useState(0);
   const [newImage, setNewImage] = useState<File | null>(null);
   const [newImageTag, setNewImageTag] = useState("");
   const [editModelId, setEditModelId] = useState("");
+  const [editBrand, setEditBrand] = useState("");
+  const [editName, setEditName] = useState("");
   const [editGroup, setEditGroup] = useState<string>(GROUPS[0]);
   const [editGear, setEditGear] = useState<(typeof GEARS)[number]>("Manuel");
   const [editFuelType, setEditFuelType] = useState<(typeof FUELS)[number]>("Benzin");
+  const [editSeats, setEditSeats] = useState("5");
   const [editImage, setEditImage] = useState<File | null>(null);
   const [editImageTag, setEditImageTag] = useState("");
 
@@ -85,7 +103,6 @@ function VehiclesInner() {
           setFleet(data);
           setRentals(bookings);
           setModels(options.models);
-          setNewModelId((current) => current || options.models[0]?.id || "");
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Yüklenemedi");
@@ -139,10 +156,14 @@ function VehiclesInner() {
     if (!active) return;
     setKm(active.km);
     const model = models.find((item) => item.slug === active.vehicleSlug);
-    setEditModelId(model?.id || models[0]?.id || "");
+    const brand = model?.brand || active.brand;
+    setEditModelId(model?.id || "");
+    setEditBrand(brand);
+    setEditName(nameWithoutBrand(brand, model?.name || active.name));
     setEditGroup(asGroup(model?.group || active.group));
     setEditGear(asGear(model?.transmission));
     setEditFuelType(asFuel(model?.fuel));
+    setEditSeats(asSeat(model?.capacity));
     setEditImage(null);
     setEditImageTag("");
   }, [active, models]);
@@ -158,18 +179,12 @@ function VehiclesInner() {
     setNewModelId(modelId);
     const model = models.find((item) => item.id === modelId);
     if (!model) return;
+    setNewBrand(model.brand);
+    setNewName(model.name);
     setNewGroup(asGroup(model.group));
     setNewGear(asGear(model.transmission));
     setNewFuelType(asFuel(model.fuel));
-  }
-
-  function applyEditModel(modelId: string) {
-    setEditModelId(modelId);
-    const model = models.find((item) => item.id === modelId);
-    if (!model) return;
-    setEditGroup(asGroup(model.group));
-    setEditGear(asGear(model.transmission));
-    setEditFuelType(asFuel(model.fuel));
+    setNewSeats(asSeat(model.capacity));
   }
 
   async function addVehicle() {
@@ -179,13 +194,19 @@ function VehiclesInner() {
     try {
       const imageUrl = await resolveVehicleImage(newImage, newImageTag);
       await createFleetVehicle({
-        modelId: newModelId,
+        modelId: newModelId || undefined,
+        name: newName,
+        brand: newBrand,
         km: newKm,
         imageUrl,
         fuel: newFuelType,
         transmission: newGear,
         group: newGroup,
+        capacity: newSeats,
       });
+      setNewBrand("");
+      setNewName("");
+      setNewModelId("");
       setNewImage(null);
       setNewImageTag("");
       setAdding(false);
@@ -204,7 +225,7 @@ function VehiclesInner() {
       setActionError("Açık kiralaması veya rezervasyonu olan araç silinemez.");
       return;
     }
-    if (!window.confirm(`${active.name} silinsin mi?`)) return;
+    if (!window.confirm(`${active.name} silinsin mi? Bu araca ait eski kiralama kayıtları da silinir.`)) return;
     setSaving(true);
     setActionError("");
     try {
@@ -227,11 +248,14 @@ function VehiclesInner() {
       await updateFleetVehicle({
         recordId: active.recordId,
         modelId: editModelId,
+        brand: editBrand,
+        name: editName,
         km,
         imageUrl,
         fuel: editFuelType,
         transmission: editGear,
         group: editGroup,
+        capacity: editSeats,
       });
       setEditImage(null);
       setEditImageTag("");
@@ -282,6 +306,8 @@ function VehiclesInner() {
           </div>
         </div>
 
+        <VehicleOrder />
+
         {adding && (
           <form
             className="mt-6 rounded-2xl border border-surface-border bg-white p-5"
@@ -293,12 +319,33 @@ function VehiclesInner() {
             <h2 className="font-display text-lg font-bold text-ink">Yeni araç</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-sm text-ink-muted">
-                Model
+                Marka
+                <input
+                  required
+                  value={newBrand}
+                  onChange={(e) => setNewBrand(e.target.value)}
+                  placeholder="Renault"
+                  className="mt-1 w-full rounded-xl border border-surface-border px-3 py-2 text-ink"
+                />
+              </label>
+              <label className="text-sm text-ink-muted">
+                Araç adı
+                <input
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Clio"
+                  className="mt-1 w-full rounded-xl border border-surface-border px-3 py-2 text-ink"
+                />
+              </label>
+              <label className="text-sm text-ink-muted">
+                Kayıtlı modelden doldur
                 <select
                   value={newModelId}
                   onChange={(e) => applyNewModel(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-surface-border bg-white px-3 py-2 text-ink"
                 >
+                  <option value="">Yeni ad yaz</option>
                   {models.map((model) => (
                     <option key={model.id} value={model.id}>
                       {model.name}
@@ -349,6 +396,20 @@ function VehiclesInner() {
                 </select>
               </label>
               <label className="text-sm text-ink-muted">
+                Kişi
+                <select
+                  value={newSeats}
+                  onChange={(e) => setNewSeats(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-surface-border bg-white px-3 py-2 text-ink"
+                >
+                  {seatOptions(newSeats).map((seat) => (
+                    <option key={seat} value={seat}>
+                      {seat} kişi
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm text-ink-muted">
                 Kilometre
                 <input
                   type="number"
@@ -370,7 +431,7 @@ function VehiclesInner() {
             </div>
             <ImageTagField value={newImageTag} onChange={setNewImageTag} />
             <p className="mt-3 text-xs text-ink-muted">
-              Dosya ya da etiket yeter. İkisi birden doluysa dosya kaydolur. Grup, vites ve yakıt seçilen modele yazılır.
+              Aynı marka ve adı tekrar ekleseniz de sitede ayrı bir kart açılır. Kayıtlı modeli seçersen fiyat ve görsel oradan kopyalanır. Dosya ya da etiket yeter. İkisi birden doluysa dosya kaydolur.
             </p>
             <button type="submit" className="btn-primary mt-4 text-sm" disabled={saving}>
               {saving ? "Kaydediliyor…" : "Filoya ekle"}
@@ -492,18 +553,22 @@ function VehiclesInner() {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm text-ink-muted">
-              Model
-              <select
-                value={editModelId}
-                onChange={(e) => applyEditModel(e.target.value)}
+              Marka
+              <input
+                required
+                value={editBrand}
+                onChange={(e) => setEditBrand(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-surface-border bg-white px-3 py-2 text-ink"
-              >
-                {models.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.name}
-                  </option>
-                ))}
-              </select>
+              />
+            </label>
+            <label className="text-sm text-ink-muted">
+              Araç adı
+              <input
+                required
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-surface-border bg-white px-3 py-2 text-ink"
+              />
             </label>
             <label className="text-sm text-ink-muted">
               Araç grubu
@@ -548,6 +613,20 @@ function VehiclesInner() {
               </select>
             </label>
             <label className="text-sm text-ink-muted">
+              Kişi
+              <select
+                value={editSeats}
+                onChange={(e) => setEditSeats(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-surface-border bg-white px-3 py-2 text-ink"
+              >
+                {seatOptions(editSeats).map((seat) => (
+                  <option key={seat} value={seat}>
+                    {seat} kişi
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm text-ink-muted">
               Kilometre
               <input
                 type="number"
@@ -569,7 +648,7 @@ function VehiclesInner() {
           </div>
           <ImageTagField value={editImageTag} onChange={setEditImageTag} />
           <p className="mt-2 text-xs text-ink-muted">
-            Dosya ya da etiket yeter. İkisi birden doluysa dosya kaydolur. Görsel, grup, vites ve yakıt seçilen modele yazılır.
+            Marka ve araç adı sitedeki kartta görünür. Dosya ya da etiket yeter. İkisi birden doluysa dosya kaydolur.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="submit" className="btn-primary text-sm" disabled={saving}>
@@ -603,13 +682,23 @@ function VehiclesInner() {
   );
 }
 
+function nameWithoutBrand(brand: string, name: string): string {
+  const cleanBrand = brand.trim();
+  const cleanName = name.trim();
+  if (!cleanBrand) return cleanName;
+  if (cleanName.toLocaleLowerCase("tr").startsWith(cleanBrand.toLocaleLowerCase("tr"))) {
+    return cleanName.slice(cleanBrand.length).trim();
+  }
+  return cleanName;
+}
+
 function groupOptions(current: string): string[] {
   return GROUPS.includes(current as (typeof GROUPS)[number]) ? [...GROUPS] : [current, ...GROUPS];
 }
 
 function specLine(models: FleetModelOption[], vehicle: FleetVehicle): string {
   const model = models.find((item) => item.slug === vehicle.vehicleSlug);
-  return [asGroup(model?.group || vehicle.group), asGear(model?.transmission), asFuel(model?.fuel)].join(" · ");
+  return [asGroup(model?.group || vehicle.group), asGear(model?.transmission), asFuel(model?.fuel), `${asSeat(model?.capacity)} kişi`].join(" · ");
 }
 
 async function resolveVehicleImage(file: File | null, tag: string): Promise<string | undefined> {

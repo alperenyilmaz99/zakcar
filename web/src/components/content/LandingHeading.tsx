@@ -8,9 +8,12 @@ import type { MessageKey } from "@/lib/i18n";
 
 const GROUP_KEY: Record<string, MessageKey> = {
   Ekonomik: "val.Ekonomik",
+  Orta: "val.Orta",
+  Lüks: "val.Lüks",
+  Üst: "val.Üst",
   SUV: "val.SUV",
   Minibüs: "val.Minibüs",
-  Lüks: "val.Lüks",
+  Minivan: "val.Minivan",
 };
 
 const CITY: Record<string, Partial<Record<"en" | "de" | "ar" | "ru", string>>> = {

@@ -51,6 +51,20 @@ const STATIC: Record<string, Localized> = {
   "/arac-markalari": { tr: "/arac-markalari", en: "/car-brands", de: "/automarken", ar: "/ماركات-السيارات", ru: "/марки-авто" },
   "/arac-gruplari": { tr: "/arac-gruplari", en: "/car-groups", de: "/fahrzeuggruppen", ar: "/فئات-السيارات", ru: "/классы-авто" },
   "/rezervasyon": { tr: "/rezervasyon", en: "/reservation", de: "/reservierung", ar: "/الحجز", ru: "/бронирование" },
+  "/yilbasi-arac-kiralama": {
+    tr: "/yilbasi-arac-kiralama",
+    en: "/new-year-car-rental",
+    de: "/neujahr-autovermietung",
+    ar: "/تأجير-سيارات-رأس-السنة",
+    ru: "/аренда-авто-на-новый-год",
+  },
+  "/gecici-kimlik-belgesi-ile-arac-kiralama": {
+    tr: "/gecici-kimlik-belgesi-ile-arac-kiralama",
+    en: "/car-rental-with-a-temporary-identity-document",
+    de: "/autovermietung-mit-vorlaeufigem-ausweis",
+    ar: "/تأجير-سيارات-بهوية-مؤقتة",
+    ru: "/аренда-авто-по-временному-удостоверению",
+  },
 };
 
 const PREFIX: Record<string, Localized> = {

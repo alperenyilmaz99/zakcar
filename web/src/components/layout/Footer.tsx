@@ -7,6 +7,7 @@ import { GOOGLE_PLACE, SITE } from "@/lib/constants";
 import { useDistricts } from "@/hooks/useDistricts";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { DEFAULT_FOOTER_SERVICES, type FooterService } from "@/lib/footer-services";
+import type { MessageKey } from "@/lib/i18n";
 
 const AIRPORTS = [
   { href: "/sabiha-gokcen-havalimani-arac-kiralama", labelKey: "footer.airportSaw" as const },
@@ -16,6 +17,11 @@ const AIRPORTS = [
   { href: "/sabiha-gokcen-havalimani-findeks-sorgusuz-arac-kiralama", labelKey: "home.gap.linkSawFindeks" as const },
   { href: "/istanbul-havalimani-findeks-sorgusuz-arac-kiralama", labelKey: "home.gap.linkIstFindeks" as const },
 ];
+
+const SERVICE_LABEL: Record<string, MessageKey> = {
+  "/yilbasi-arac-kiralama": "svc.newYear",
+  "/gecici-kimlik-belgesi-ile-arac-kiralama": "svc.tempId",
+};
 
 const POPULAR_CARS = [
   { href: "/arac/renault-clio-hb", label: "Renault Clio" },
@@ -53,7 +59,7 @@ export function Footer() {
   ];
   const services = (savedServices ?? DEFAULT_FOOTER_SERVICES).map((item) => ({
     href: item.href,
-    label: item.labelKey ? t(item.labelKey) : item.label,
+    label: item.labelKey ? t(item.labelKey) : SERVICE_LABEL[item.href] ? t(SERVICE_LABEL[item.href]) : item.label,
   }));
   const info = [
     { href: "/kiralama-kosullari", label: t("nav.terms") },

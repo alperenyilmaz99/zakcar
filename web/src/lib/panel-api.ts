@@ -121,9 +121,11 @@ function mapRental(row: RentalRow, approvedAt: string | null, documents: RentalD
 export type FleetModelOption = {
   id: string;
   name: string;
+  brand: string;
   slug: string;
   fuel: string | null;
   transmission: string | null;
+  capacity: string;
   group: string;
 };
 
@@ -131,7 +133,7 @@ export async function fetchFleetFormOptions(): Promise<{ models: FleetModelOptio
   const supabase = createClient();
   const { data, error } = await supabase
     .from("vehicle_models")
-    .select("id,name,slug,fuel,transmission,vehicle_group")
+    .select("id,name,brand,slug,fuel,transmission,capacity,vehicle_group")
     .eq("is_active", true)
     .order("name");
   if (error) throw error;
@@ -139,16 +141,20 @@ export async function fetchFleetFormOptions(): Promise<{ models: FleetModelOptio
     models: ((data || []) as Array<{
       id: string;
       name: string;
+      brand: string;
       slug: string;
       fuel: string | null;
       transmission: string | null;
+      capacity: string | null;
       vehicle_group: string;
     }>).map((row) => ({
       id: row.id,
       name: row.name,
+      brand: row.brand,
       slug: row.slug,
       fuel: row.fuel,
       transmission: row.transmission,
+      capacity: (row.capacity || "5").trim() || "5",
       group: row.vehicle_group,
     })),
   };
@@ -179,15 +185,136 @@ export async function uploadVehicleImage(file: File): Promise<string> {
   return data.publicUrl;
 }
 
+function slugify(value: string): string {
+  return value
+    .trim()
+    .replace(/İ/g, "i")
+    .replace(/I/g, "ı")
+    .toLocaleLowerCase("tr")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c")
+    .replace(/ı/g, "i")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+function modelLabel(brand: string, name: string): string {
+  const cleanBrand = brand.trim();
+  const cleanName = name.trim();
+  if (!cleanBrand) return cleanName;
+  if (cleanName.toLocaleLowerCase("tr").startsWith(cleanBrand.toLocaleLowerCase("tr"))) return cleanName;
+  return `${cleanBrand} ${cleanName}`;
+}
+
+function nextFreeSlug(taken: Set<string>, base: string): string {
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}
+
+function moneyOrZero(value: unknown): number {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+async function ensureModel(input: {
+  modelId?: string;
+  name: string;
+  brand: string;
+  imageUrl?: string;
+  fuel: string;
+  transmission: string;
+  group: string;
+  capacity: string;
+}): Promise<string> {
+  const brand = input.brand.trim();
+  const typed = input.name.trim();
+  if (!brand || !typed) throw new Error("Marka ve araç adını yazın.");
+  const name = modelLabel(brand, typed);
+  const base = slugify(name);
+  if (!base) throw new Error("Araç adından bir adres üretilemedi.");
+
+  const supabase = createClient();
+  const [{ data: slugs, error: slugError }, source] = await Promise.all([
+    supabase.from("vehicle_models").select("slug"),
+    input.modelId
+      ? supabase
+          .from("vehicle_models")
+          .select("capacity, daily_price_try, deposit_try, image_url, banner_url, summary")
+          .eq("id", input.modelId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (slugError) throw slugError;
+  if (source.error) throw source.error;
+
+  const taken = new Set((slugs || []).map((row) => row.slug as string));
+  const row = modelRow(input, name, brand);
+  const copied = source.data;
+  if (!row.image_url && copied?.image_url) row.image_url = copied.image_url as string;
+
+  const { data: created, error: insertError } = await supabase
+    .from("vehicle_models")
+    .insert({
+      slug: nextFreeSlug(taken, base),
+      daily_price_try: moneyOrZero(copied?.daily_price_try),
+      deposit_try: moneyOrZero(copied?.deposit_try),
+      banner_url: (copied?.banner_url as string) || null,
+      summary: (copied?.summary as string) || null,
+      ...row,
+    })
+    .select("id")
+    .single();
+  if (insertError) throw insertError;
+  return created.id as string;
+}
+
+function modelRow(
+  input: { imageUrl?: string; fuel: string; transmission: string; group: string; capacity: string },
+  name: string,
+  brand: string,
+) {
+  const row: {
+    name: string;
+    brand: string;
+    brand_slug: string;
+    vehicle_group: string;
+    fuel: string;
+    transmission: string;
+    capacity: string;
+    is_active: boolean;
+    image_url?: string;
+  } = {
+    name,
+    brand,
+    brand_slug: slugify(brand),
+    vehicle_group: input.group,
+    fuel: input.fuel,
+    transmission: input.transmission,
+    capacity: input.capacity.trim() || "5",
+    is_active: true,
+  };
+  if (input.imageUrl) row.image_url = input.imageUrl;
+  return row;
+}
+
 export async function createFleetVehicle(input: {
-  modelId: string;
+  modelId?: string;
+  name: string;
+  brand: string;
   km: number;
   imageUrl?: string;
   fuel: string;
   transmission: string;
   group: string;
+  capacity: string;
 }): Promise<void> {
-  if (!input.modelId) throw new Error("Araç modeli seçin.");
+  const modelId = await ensureModel(input);
   const km = Math.max(0, Math.round(input.km));
 
   const supabase = createClient();
@@ -198,40 +325,80 @@ export async function createFleetVehicle(input: {
   const { error } = await supabase.from("fleet_vehicles").insert({
     fleet_code: fleetCode,
     plate: fleetCode,
-    model_id: input.modelId,
+    model_id: modelId,
     status: "musait",
     fuel_level: 100,
     odometer_km: km,
   });
   if (error) throw error;
-  await updateModelDetails(input.modelId, input);
-  await syncModelActive(input.modelId);
+  await syncModelActive(modelId);
 }
 
 async function updateModelDetails(
   modelId: string,
-  input: { imageUrl?: string; fuel: string; transmission: string; group: string },
+  input: { imageUrl?: string; fuel: string; transmission: string; group: string; brand: string; name: string; capacity: string },
 ): Promise<void> {
+  const brand = input.brand.trim();
+  const typed = input.name.trim();
+  if (!brand || !typed) throw new Error("Marka ve araç adını yazın.");
+  const name = modelLabel(brand, typed);
+  const base = slugify(name);
+  if (!base) throw new Error("Araç adından bir adres üretilemedi.");
+
   const supabase = createClient();
-  const row: { fuel: string; transmission: string; vehicle_group: string; image_url?: string; is_active: boolean } = {
+  const [{ data: current, error: readError }, { data: slugs, error: slugError }] = await Promise.all([
+    supabase.from("vehicle_models").select("slug").eq("id", modelId).maybeSingle(),
+    supabase.from("vehicle_models").select("id, slug"),
+  ]);
+  if (readError) throw readError;
+  if (slugError) throw slugError;
+  const previous = (current?.slug as string) || base;
+  const taken = new Set((slugs || []).filter((row) => row.id !== modelId).map((row) => row.slug as string));
+  const slug = taken.has(base) ? previous : base;
+
+  const row: {
+    name: string;
+    brand: string;
+    brand_slug: string;
+    slug: string;
+    fuel: string;
+    transmission: string;
+    vehicle_group: string;
+    capacity: string;
+    image_url?: string;
+    is_active: boolean;
+  } = {
+    name,
+    brand,
+    brand_slug: slugify(brand),
+    slug,
     fuel: input.fuel,
     transmission: input.transmission,
     vehicle_group: input.group,
+    capacity: input.capacity.trim() || "5",
     is_active: true,
   };
   if (input.imageUrl) row.image_url = input.imageUrl;
   const { error } = await supabase.from("vehicle_models").update(row).eq("id", modelId);
   if (error) throw error;
+
+  if (slug !== previous) {
+    await supabase.from("site_popular_vehicles").update({ slug }).eq("slug", previous);
+    await supabase.from("site_vehicle_order").update({ slug }).eq("slug", previous);
+  }
 }
 
 export async function updateFleetVehicle(input: {
   recordId: string;
   modelId: string;
+  brand: string;
+  name: string;
   km: number;
   imageUrl?: string;
   fuel: string;
   transmission: string;
   group: string;
+  capacity: string;
 }): Promise<void> {
   if (!input.modelId) throw new Error("Araç modeli seçin.");
   const supabase = createClient();
@@ -277,28 +444,83 @@ export async function deleteFleetVehicle(recordId: string): Promise<void> {
     .eq("id", recordId)
     .maybeSingle();
   if (readError) throw readError;
-  const { count, error: countError } = await supabase
+  const { count: openCount, error: openError } = await supabase
     .from("rentals")
     .select("id", { count: "exact", head: true })
-    .eq("fleet_vehicle_id", recordId);
-  if (countError) throw countError;
-  if ((count ?? 0) > 0) {
-    throw new Error("Bu aracın kiralama kaydı var. Geçmişi duran araç silinemez.");
+    .eq("fleet_vehicle_id", recordId)
+    .in("status", ["aktif", "bekliyor"]);
+  if (openError) throw openError;
+  if ((openCount ?? 0) > 0) {
+    throw new Error("Açık kiralaması veya rezervasyonu olan araç silinemez.");
   }
 
+  const { error: rentalError } = await supabase.from("rentals").delete().eq("fleet_vehicle_id", recordId);
+  if (rentalError) throw rentalError;
+
   const { error } = await supabase.from("fleet_vehicles").delete().eq("id", recordId);
-  if (error) {
-    if (/foreign key|rentals/i.test(error.message)) {
-      throw new Error("Bu aracın kiralama kaydı var. Geçmişi duran araç silinemez.");
-    }
-    throw error;
-  }
+  if (error) throw error;
   const modelId = current?.model_id as string | undefined;
   if (modelId) await syncModelActive(modelId);
 }
 
+async function separateDuplicateUnits(): Promise<void> {
+  const supabase = createClient();
+  const [{ data: fleet, error: fleetError }, { data: models, error: modelError }] = await Promise.all([
+    supabase.from("fleet_vehicles").select("id, model_id, fleet_code").order("fleet_code"),
+    supabase
+      .from("vehicle_models")
+      .select("id, slug, name, brand, brand_slug, vehicle_group, fuel, transmission, capacity, daily_price_try, deposit_try, image_url, banner_url, summary"),
+  ]);
+  if (fleetError || modelError || !fleet || !models) return;
+
+  const byModel = new Map<string, { id: string; fleet_code: string }[]>();
+  for (const row of fleet) {
+    const modelId = row.model_id as string;
+    const list = byModel.get(modelId) || [];
+    list.push({ id: row.id as string, fleet_code: String(row.fleet_code || "") });
+    byModel.set(modelId, list);
+  }
+  const taken = new Set(models.map((model) => model.slug as string));
+  const modelById = new Map(models.map((model) => [model.id as string, model]));
+
+  for (const [modelId, units] of byModel) {
+    if (units.length < 2) continue;
+    const source = modelById.get(modelId);
+    if (!source) continue;
+    const extras = [...units].sort((a, b) => a.fleet_code.localeCompare(b.fleet_code, "tr")).slice(1);
+    for (const extra of extras) {
+      const slug = nextFreeSlug(taken, String(source.slug || "arac"));
+      taken.add(slug);
+      const { data: created, error } = await supabase
+        .from("vehicle_models")
+        .insert({
+          slug,
+          name: source.name,
+          brand: source.brand,
+          brand_slug: source.brand_slug,
+          vehicle_group: source.vehicle_group,
+          fuel: source.fuel,
+          transmission: source.transmission,
+          capacity: source.capacity || "5",
+          daily_price_try: moneyOrZero(source.daily_price_try),
+          deposit_try: moneyOrZero(source.deposit_try),
+          image_url: source.image_url,
+          banner_url: source.banner_url,
+          summary: source.summary,
+          is_active: true,
+        })
+        .select("id")
+        .single();
+      if (error || !created) throw error || new Error("Kopya araç kartı açılamadı.");
+      const { error: linkError } = await supabase.from("fleet_vehicles").update({ model_id: created.id }).eq("id", extra.id);
+      if (linkError) throw linkError;
+    }
+  }
+}
+
 export async function fetchFleet(): Promise<FleetVehicle[]> {
   const supabase = createClient();
+  await separateDuplicateUnits();
   await alignModelsWithFleet();
   const { data, error } = await supabase.from("v_fleet_board").select("*").order("fleet_code");
   if (error) throw error;
