@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 import { BlogPostClient } from "@/components/blog/BlogPostClient";
 import { getAllBlogSlugs, getPublishedBlogPost } from "@/lib/blog";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
   const post = await getPublishedBlogPost(slug);
-  if (!post) notFound();
+  if (!post) permanentRedirect("/");
 
   return (
     <>

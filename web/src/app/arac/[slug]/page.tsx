@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 import { SearchBar } from "@/components/search/SearchBar";
 import { vehicleImagePath } from "@/lib/data";
 import { findPublicVehicle, loadPublicVehicles } from "@/lib/public-vehicles";
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function VehicleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const vehicle = findPublicVehicle(await loadPublicVehicles(), slug);
-  if (!vehicle) notFound();
+  if (!vehicle) permanentRedirect("/");
 
   return (
     <>
@@ -44,12 +44,6 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
         </div>
 
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand">{vehicle.brand}</p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-ink">
-            {vehicle.name.replace(" Araç Kiralama", "")}
-          </h1>
-          <p className="mt-4 text-ink-muted">{vehicle.summary}</p>
-
           <VehicleDetailInfo vehicle={vehicle} />
         </div>
       </div>

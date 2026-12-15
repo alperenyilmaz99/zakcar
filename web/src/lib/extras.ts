@@ -67,6 +67,13 @@ export function minimumRentalDays(pickup?: string | null, dropoff?: string | nul
   return officeIsIst(pickup) || officeIsIst(dropoff) ? 5 : 3;
 }
 
+export const MINIBUS_MIN_DAYS = 7;
+
+/** Minibüs grubu 7 günden kısa kiralanamaz. */
+export function minibusRentalTooShort(group: string | null | undefined, days: number | null | undefined): boolean {
+  return group === "Minibüs" && typeof days === "number" && days < MINIBUS_MIN_DAYS;
+}
+
 export function dropFeeFor(pickup?: string | null, dropoff?: string | null): number {
   return officeIsIst(pickup) || officeIsIst(dropoff) ? IST_DROP_FEE : 0;
 }

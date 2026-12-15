@@ -8,7 +8,7 @@ import { formatDate, formatTime, useSearch } from "@/hooks/useSearch";
 import { useCustomer } from "@/hooks/useCustomer";
 import { vehicleImagePath } from "@/lib/data";
 import { applyPercent, normalizeCouponCode } from "@/lib/coupon-math";
-import { EXTRA_OPTIONS, IST_DROP_FEE, depositForDays, dropFeeFor, extraAmount, includedKm, minimumRentalDays, rentalDays, type ExtraId } from "@/lib/extras";
+import { EXTRA_OPTIONS, IST_DROP_FEE, depositForDays, dropFeeFor, extraAmount, includedKm, minibusRentalTooShort, minimumRentalDays, rentalDays, type ExtraId } from "@/lib/extras";
 import type { ExtraPriceMap } from "@/lib/extra-prices";
 import { parseTryAmount, specLabel } from "@/lib/i18n";
 import { formatTryAmount } from "@/lib/format";
@@ -122,7 +122,8 @@ export default function RezervasyonClient() {
   const istSelected = dropFeeFor(pickupId, dropId) > 0;
   const dropFee = istSelected && dropFeeOn ? IST_DROP_FEE : 0;
   const minDays = minimumRentalDays(pickupId, dropId);
-  const tooShort = days < minDays;
+  const minibusShort = Boolean(vehicle && minibusRentalTooShort(vehicle.group, days));
+  const tooShort = days < minDays || minibusShort;
   const extrasTotal = extraAmount(extras, days, extraPrices ?? undefined);
   const subtotal = daily * days + extrasTotal;
   const priced = coupon ? applyPercent(subtotal, coupon.percent) : { discount: 0, total: subtotal };
@@ -150,6 +151,10 @@ export default function RezervasyonClient() {
     }
     if (step === 0 && pickupHourIsPast(new Date(search.from))) {
       setError(t("book.pastPickup"));
+      return;
+    }
+    if (step === 0 && vehicle && minibusRentalTooShort(vehicle.group, days)) {
+      setError(t("search.minibusDays"));
       return;
     }
     if (step === 0 && days < minimumRentalDays(pickupId, dropId)) {
@@ -246,6 +251,10 @@ export default function RezervasyonClient() {
     }
     if (pickupHourIsPast(new Date(search.from))) {
       setError(t("book.pastPickup"));
+      return;
+    }
+    if (minibusRentalTooShort(vehicle.group, days)) {
+      setError(t("search.minibusDays"));
       return;
     }
     if (days < minimumRentalDays(pickupId, dropId)) {
@@ -420,7 +429,7 @@ export default function RezervasyonClient() {
         </div>
         {tooShort ? (
           <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700" role="alert">
-            {t("search.minDays", { days: minDays })}
+            {minibusShort ? t("search.minibusDays") : t("search.minDays", { days: minDays })}
           </p>
         ) : null}
 

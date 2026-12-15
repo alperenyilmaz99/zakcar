@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/:path*",
+        has: [{ type: "host", value: "zakcar.com" }],
+        destination: "https://www.zakrentacar.com/",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.zakcar.com" }],
+        destination: "https://www.zakrentacar.com/",
+        permanent: true,
+      },
+      {
         source: "/:path((?!google6041735454adf865\\.html$).*).html",
         destination: "/:path*",
         permanent: true,

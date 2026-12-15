@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { VEHICLE_GROUPS } from "@/lib/vehicle-groups";
-import { moveVehicleInGroup } from "@/lib/vehicle-order";
+import { swapVehicleInGroup } from "@/lib/vehicle-order";
 
 type Row = { slug: string; name: string; group: string };
 
@@ -18,11 +18,60 @@ function shortName(name: string): string {
   return name.replace(/ araç kiralama$/i, "");
 }
 
+function RankField({
+  position,
+  total,
+  disabled,
+  onCommit,
+}: {
+  position: number;
+  total: number;
+  disabled: boolean;
+  onCommit: (position: number) => void;
+}) {
+  const [value, setValue] = useState(String(position));
+
+  useEffect(() => {
+    setValue(String(position));
+  }, [position]);
+
+  function commit() {
+    const next = Number(value);
+    if (!Number.isInteger(next) || next < 1 || next > total || next === position) {
+      setValue(String(position));
+      return;
+    }
+    onCommit(next);
+  }
+
+  return (
+    <input
+      type="number"
+      min={1}
+      max={total}
+      inputMode="numeric"
+      aria-label="Sıra"
+      disabled={disabled}
+      value={value}
+      className="w-14 shrink-0 rounded-lg border border-surface-border px-2 py-1 text-center text-sm text-ink"
+      onChange={(event) => setValue(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 export function VehicleOrder() {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   async function load() {
     const res = await fetch("/api/vehicles", { cache: "no-store" });
@@ -46,9 +95,10 @@ export function VehicleOrder() {
     };
   }, []);
 
-  async function move(slug: string, delta: number) {
-    const next = moveVehicleInGroup(rows, slug, delta);
-    if (!next || busy) return;
+  async function place(slug: string, position: number) {
+    const next = swapVehicleInGroup(rows, slug, position);
+    if (!next || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError("");
     setNote("");
@@ -68,6 +118,7 @@ export function VehicleOrder() {
       setError(reason instanceof Error ? reason.message : "Sıra kaydedilemedi");
       await load().catch(() => {});
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -81,7 +132,7 @@ export function VehicleOrder() {
     <section className="mt-6 rounded-2xl border border-surface-border bg-white p-5">
       <h2 className="font-display text-lg font-bold text-ink">Segment sırası</h2>
       <p className="mt-1 text-sm text-ink-muted">
-        Araçlar Ekonomik’ten Minivan’a sınıf sınıf durur. Yukarı ve aşağı, yalnızca aynı sınıfın içinde yer değiştirir.
+        Sınıfın içindeki sıra numarasını yazıp Enter’a basın. 7. sıradaki araca 3 yazarsanız, 3. sıradaki araçla yer değiştirir.
       </p>
       {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
       {note ? <p className="mt-3 text-sm text-ink-muted">{note}</p> : null}
@@ -95,23 +146,14 @@ export function VehicleOrder() {
               </h3>
               <ul>
                 {items.map((item, index) => (
-                  <li key={item.slug} className="flex items-center justify-between gap-3 border-b border-surface-border px-3 py-2 last:border-b-0">
-                    <p className="min-w-0 text-sm text-ink">
-                      <span className="text-ink-muted">{index + 1}.</span> {item.name}
-                    </p>
-                    <div className="flex shrink-0 gap-1">
-                      <button type="button" className="btn-outline px-2 py-1 text-xs" disabled={busy || index === 0} onClick={() => void move(item.slug, -1)}>
-                        Yukarı
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-outline px-2 py-1 text-xs"
-                        disabled={busy || index === items.length - 1}
-                        onClick={() => void move(item.slug, 1)}
-                      >
-                        Aşağı
-                      </button>
-                    </div>
+                  <li key={item.slug} className="flex items-center gap-3 border-b border-surface-border px-3 py-2 last:border-b-0">
+                    <RankField
+                      position={index + 1}
+                      total={items.length}
+                      disabled={busy}
+                      onCommit={(position) => void place(item.slug, position)}
+                    />
+                    <p className="min-w-0 text-sm text-ink">{item.name}</p>
                   </li>
                 ))}
               </ul>

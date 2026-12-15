@@ -1,6 +1,6 @@
 import type { MessageKey } from "@/lib/i18n";
 
-export const SEGMENT_IDS = ["eco", "orta", "lux", "ust", "suv", "van", "minivan"] as const;
+export const SEGMENT_IDS = ["eco", "orta", "suv", "minivan", "van", "ust", "lux"] as const;
 
 export type SegmentId = (typeof SEGMENT_IDS)[number];
 
@@ -34,24 +34,6 @@ export const SEGMENTS: SegmentDef[] = [
     label: "Orta",
   },
   {
-    id: "lux",
-    href: "/luks-arac-kiralama",
-    title: "seg.lux.title",
-    desc: "seg.lux.desc",
-    image: "/assets/images/vehicles/png/bmw-520.png",
-    alt: "Lüks araç",
-    label: "Lüks",
-  },
-  {
-    id: "ust",
-    href: "/ust-sinif-arac-kiralama",
-    title: "seg.ust.title",
-    desc: "seg.ust.desc",
-    image: "/assets/images/vehicles/png/mercedes-c-200.png",
-    alt: "Üst sınıf araç",
-    label: "Üst",
-  },
-  {
     id: "suv",
     href: "/4x4-suv-arac-kiralama",
     title: "seg.suv.title",
@@ -59,6 +41,15 @@ export const SEGMENTS: SegmentDef[] = [
     image: "/assets/images/vehicles/png/hyundai-tucson.png",
     alt: "SUV araç",
     label: "SUV",
+  },
+  {
+    id: "minivan",
+    href: "/minivan-arac-kiralama",
+    title: "seg.minivan.title",
+    desc: "seg.minivan.desc",
+    image: "/assets/images/vehicles/png/fiat-doblo.png",
+    alt: "Minivan",
+    label: "Minivan",
   },
   {
     id: "van",
@@ -70,13 +61,22 @@ export const SEGMENTS: SegmentDef[] = [
     label: "Minibüs",
   },
   {
-    id: "minivan",
-    href: "/minivan-arac-kiralama",
-    title: "seg.minivan.title",
-    desc: "seg.minivan.desc",
-    image: "/assets/images/vehicles/png/fiat-doblo.png",
-    alt: "Minivan",
-    label: "Minivan",
+    id: "ust",
+    href: "/ust-sinif-arac-kiralama",
+    title: "seg.ust.title",
+    desc: "seg.ust.desc",
+    image: "/assets/images/vehicles/png/mercedes-c-200.png",
+    alt: "Üst sınıf araç",
+    label: "Üst",
+  },
+  {
+    id: "lux",
+    href: "/luks-arac-kiralama",
+    title: "seg.lux.title",
+    desc: "seg.lux.desc",
+    image: "/assets/images/vehicles/png/bmw-520.png",
+    alt: "Lüks araç",
+    label: "Lüks",
   },
 ];
 

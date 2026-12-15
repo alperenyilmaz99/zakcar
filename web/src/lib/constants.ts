@@ -29,11 +29,11 @@ export const NAV = {
   vehicles: [
     { href: "/ekonomik-arac-kiralama", label: "Ekonomik" },
     { href: "/orta-sinif-arac-kiralama", label: "Orta" },
-    { href: "/luks-arac-kiralama", label: "Lüks" },
-    { href: "/ust-sinif-arac-kiralama", label: "Üst" },
     { href: "/4x4-suv-arac-kiralama", label: "SUV" },
-    { href: "/7-10-kisilik-arac-kiralama", label: "Minibüs" },
     { href: "/minivan-arac-kiralama", label: "Minivan" },
+    { href: "/7-10-kisilik-arac-kiralama", label: "Minibüs" },
+    { href: "/ust-sinif-arac-kiralama", label: "Üst" },
+    { href: "/luks-arac-kiralama", label: "Lüks" },
   ],
   services: [
     { href: "/kredi-kartsiz-arac-kiralama", label: "Kredi Kartsız" },

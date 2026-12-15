@@ -306,7 +306,7 @@ function BackdropEditor({
         <div>
           <h2 className="font-display text-xl font-bold text-ink">Ana sayfa arka planı</h2>
           <p className="mt-1 text-sm text-ink-muted">
-            Arama kutusunun hemen altındaki geniş görsel. Yeni dosya seçince sitedeki manzara değişir.
+            Rezervasyon kutusunun arka planı. Yeni dosya seçince sitedeki manzara değişir.
           </p>
         </div>
       </div>

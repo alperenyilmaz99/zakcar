@@ -18,16 +18,18 @@ export function orderVehicles<T extends OrderedVehicle>(list: T[], saved?: strin
   });
 }
 
-export function moveVehicleInGroup<T extends OrderedVehicle>(list: T[], slug: string, delta: number): T[] | null {
+/** 1 tabanlı sıra. 7. araç için 3 yazılırsa 3. araçla yer değiştirir. */
+export function swapVehicleInGroup<T extends OrderedVehicle>(list: T[], slug: string, position: number): T[] | null {
   const current = list.find((item) => item.slug === slug);
-  if (!current) return null;
+  if (!current || !Number.isInteger(position)) return null;
   const same = list.filter((item) => item.group === current.group);
   const index = same.findIndex((item) => item.slug === slug);
-  const target = index + delta;
-  if (target < 0 || target >= same.length) return null;
+  const target = position - 1;
+  if (index < 0 || target < 0 || target >= same.length || target === index) return null;
   const nextSame = [...same];
-  const [picked] = nextSame.splice(index, 1);
-  nextSame.splice(target, 0, picked);
+  const parked = nextSame[target];
+  nextSame[target] = nextSame[index];
+  nextSame[index] = parked;
   let cursor = 0;
   return list.map((item) => (item.group === current.group ? nextSame[cursor++] : item));
 }

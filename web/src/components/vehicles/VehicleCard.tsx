@@ -1,14 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Vehicle } from "@/lib/types";
 import { vehicleImagePath } from "@/lib/data";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { formatMoney, parseTryAmount, specLabel } from "@/lib/i18n";
-import { depositForDays, dropFeeFor } from "@/lib/extras";
+import { depositForDays, dropFeeFor, minibusRentalTooShort, rentalDays } from "@/lib/extras";
 import { useSearch } from "@/hooks/useSearch";
 import { formatTryAmount } from "@/lib/format";
+import { localizeHref } from "@/lib/localized-paths";
 
 interface VehicleCardProps {
   vehicle: Vehicle;
@@ -21,7 +24,24 @@ interface VehicleCardProps {
 export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: VehicleCardProps) {
   const { t, formatPrice, locale, currency } = usePrefs();
   const { search } = useSearch();
+  const router = useRouter();
+  const [minibusNotice, setMinibusNotice] = useState(false);
   const dropFee = dropFeeFor(search.pickup, search.differentDrop ? search.drop : search.pickup);
+  const selectedDays = typeof days === "number" ? days : search.from && search.to ? rentalDays(search.from, search.to) : undefined;
+  const minibusShort = minibusRentalTooShort(vehicle.group, selectedDays);
+
+  function chooseVehicle() {
+    if (minibusShort) {
+      setMinibusNotice(true);
+      return;
+    }
+    if (onSelect) {
+      onSelect(vehicle.slug);
+      return;
+    }
+    router.push(localizeHref(`/rezervasyon?vehicle=${vehicle.slug}`, locale));
+  }
+
   const shortName = vehicle.name
     .replace(" Araç Kiralama", "")
     .replace(new RegExp(`^${vehicle.brand}\\s*`, "i"), "")
@@ -32,25 +52,21 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
     <span className="inline-flex min-w-0 max-w-full items-center justify-center rounded-lg bg-surface-soft px-5 py-2.5 text-center text-sm font-semibold leading-snug text-ink-muted">
       {t("catalog.soldOut")}
     </span>
-  ) : onSelect ? (
-    <button type="button" className="btn-primary whitespace-nowrap !rounded-lg !px-5 !py-2.5" onClick={() => onSelect(vehicle.slug)}>
+  ) : (
+    <button type="button" className="btn-primary whitespace-nowrap !rounded-lg !px-5 !py-2.5" onClick={chooseVehicle}>
       {t("card.select")}
     </button>
-  ) : (
-    <Link href={`/rezervasyon?vehicle=${vehicle.slug}`} className="btn-primary whitespace-nowrap !rounded-lg !px-5 !py-2.5">
-      {t("card.select")}
-    </Link>
   );
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-surface-border bg-white shadow-sm transition hover:shadow-md">
-      <div className="flex items-center justify-between gap-2 bg-brand-light px-4 py-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-ink">
-            <span className="text-brand">{vehicle.brand}</span>{" "}
-            <span>{shortName || vehicle.brand}</span>
-          </p>
-        </div>
+      <div className="flex items-start justify-between gap-2 bg-brand-light px-4 py-3">
+        <p className="min-w-0 text-sm font-semibold leading-snug text-ink">
+          <span>{specLabel(locale, vehicle.group)}</span>{" "}
+          <span className="text-brand">{vehicle.brand}</span>
+          {shortName ? ` ${shortName}` : ""}{" "}
+          <span className="font-medium text-ink-muted">{t("card.orSimilar")}</span>
+        </p>
         <Link
           href={`/arac/${vehicle.slug}`}
           className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-dark"
@@ -117,6 +133,11 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
         </div>
         <div className="flex min-w-0 justify-end">{selectBtn}</div>
       </div>
+      {minibusNotice ? (
+        <p className="border-t border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium leading-snug text-rose-700" role="alert">
+          {t("search.minibusDays")}
+        </p>
+      ) : null}
     </article>
   );
 }

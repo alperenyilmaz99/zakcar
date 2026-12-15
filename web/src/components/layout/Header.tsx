@@ -23,11 +23,11 @@ export function Header() {
   const vehicles = [
     { href: "/ekonomik-arac-kiralama", label: t("val.Ekonomik") },
     { href: "/orta-sinif-arac-kiralama", label: t("val.Orta") },
-    { href: "/luks-arac-kiralama", label: t("val.Lüks") },
-    { href: "/ust-sinif-arac-kiralama", label: t("val.Üst") },
     { href: "/4x4-suv-arac-kiralama", label: t("val.SUV") },
-    { href: "/7-10-kisilik-arac-kiralama", label: t("val.Minibüs") },
     { href: "/minivan-arac-kiralama", label: t("val.Minivan") },
+    { href: "/7-10-kisilik-arac-kiralama", label: t("val.Minibüs") },
+    { href: "/ust-sinif-arac-kiralama", label: t("val.Üst") },
+    { href: "/luks-arac-kiralama", label: t("val.Lüks") },
   ];
   const rentalOptions = [
     { href: "/kredi-kartsiz-arac-kiralama", label: t("nav.noCard") },

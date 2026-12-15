@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import { AirportArticle, AirportHeading } from "@/components/content/AirportArticle";
 import { DistrictArticle, DistrictHeading, IstanbulDistrictIndex } from "@/components/content/DistrictArticle";
 import { LandingFallback, LandingHeading } from "@/components/content/LandingHeading";
@@ -135,7 +135,7 @@ export default async function DynamicLandingPage({
   }
   if (!seo) {
     const service = await footerServicePage(slug);
-    if (!service) notFound();
+    if (!service) permanentRedirect("/");
     return (
       <>
         <JsonLd

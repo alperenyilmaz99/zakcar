@@ -79,11 +79,11 @@ export function brandSlug(name: string): string {
 const GROUP_PAGES: Record<string, string> = {
   "ekonomik-arac-kiralama": "Ekonomik",
   "orta-sinif-arac-kiralama": "Orta",
-  "luks-arac-kiralama": "Lüks",
-  "ust-sinif-arac-kiralama": "Üst",
   "4x4-suv-arac-kiralama": "SUV",
-  "7-10-kisilik-arac-kiralama": "Minibüs",
   "minivan-arac-kiralama": "Minivan",
+  "7-10-kisilik-arac-kiralama": "Minibüs",
+  "ust-sinif-arac-kiralama": "Üst",
+  "luks-arac-kiralama": "Lüks",
 };
 
 const CITY_PAGES: Record<string, string> = {

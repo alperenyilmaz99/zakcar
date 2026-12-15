@@ -88,7 +88,6 @@ export function VehicleCatalog({ vehicles, initialGroup }: VehicleCatalogProps) 
               <CheckRow
                 key={g}
                 label={specLabel(locale, g)}
-                count={vehicles.filter((vehicle) => vehicle.group === g).length}
                 checked={groups.includes(g)}
                 onChange={() => setGroups((prev) => toggleValue(prev, g))}
               />
@@ -161,12 +160,10 @@ function FilterBox({ title, children }: { title: string; children: React.ReactNo
 
 function CheckRow({
   label,
-  count,
   checked,
   onChange,
 }: {
   label: string;
-  count?: number;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -178,8 +175,7 @@ function CheckRow({
         onChange={onChange}
         className="h-4 w-4 rounded border-surface-border text-brand focus:ring-brand"
       />
-      <span className="min-w-0 flex-1">{label}</span>
-      {count != null ? <span className="text-ink-muted">{count}</span> : null}
+      <span>{label}</span>
     </label>
   );
 }

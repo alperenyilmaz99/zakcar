@@ -2,7 +2,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { canonicalPathname, localizeHref, localeFromPath } from "@/lib/localized-paths";
 
+const HOME = "https://www.zakrentacar.com/";
+
+function isOldZakcarHost(hostname: string) {
+  const host = hostname.toLowerCase();
+  return host === "zakcar.com" || host === "www.zakcar.com" || host.endsWith(".zakcar.com");
+}
+
 export function middleware(request: NextRequest) {
+  if (isOldZakcarHost(request.nextUrl.hostname)) {
+    return NextResponse.redirect(HOME, 301);
+  }
   const canonical = canonicalPathname(request.nextUrl.pathname);
   const moved: Record<string, string> = {
     "/istanbul-3-havalimani-arac-kiralama": "/istanbul-havalimani-arac-kiralama",

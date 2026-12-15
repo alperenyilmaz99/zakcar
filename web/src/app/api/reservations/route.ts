@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { composeFlightNumber, legacyFlightNumber, rpcFailure, validateReservationInput, type Reservation, type ReservationInput } from "@/lib/booking";
 import { normalizeCouponCode } from "@/lib/coupon-math";
 import { resolveCouponPercent } from "@/lib/coupons";
-import { depositForDays, dropFeeFor, rentalDays, sanitizeExtraCodes } from "@/lib/extras";
+import { depositForDays, dropFeeFor, minibusRentalTooShort, rentalDays, sanitizeExtraCodes } from "@/lib/extras";
 import { reservationTotalWithExtras } from "@/lib/extra-prices";
 import { listExtraPrices } from "@/lib/generated-content";
 import { docLocale } from "@/lib/reservation-copy";
@@ -44,6 +44,13 @@ export async function POST(req: Request) {
   }
 
   const supabase = createServerSupabase(bearerToken(req));
+  const { data: model } = await supabase.from("vehicle_models").select("vehicle_group").eq("slug", body.modelSlug).maybeSingle();
+  if (minibusRentalTooShort(model?.vehicle_group, rentalDays(body.startAt, body.endAt))) {
+    return NextResponse.json(
+      { error: "Minibüs grubunda minimum kiralama süresi 7 gündür. Lütfen çağrı merkezimizle iletişime geçiniz." },
+      { status: 400 },
+    );
+  }
   const extras = sanitizeExtraCodes(body.extraCodes);
   if (body.licenseYears === "1" && !extras.includes("young")) extras.push("young");
   const requestedFlight = composeFlightNumber(body) || null;
