@@ -86,7 +86,7 @@ export function PopularSlider({ vehicles }: { vehicles: Vehicle[] }) {
             <div
               key={v.slug}
               data-slide
-              className="w-[min(100%,20.5rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] xl:w-[calc(33.333%-0.875rem)]"
+              className="flex w-[min(100%,20.5rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] xl:w-[calc(33.333%-0.875rem)]"
             >
               <VehicleCard vehicle={v} priceOnly />
             </div>

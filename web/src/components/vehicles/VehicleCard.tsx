@@ -59,9 +59,9 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
   );
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-surface-border bg-white shadow-sm transition hover:shadow-md">
+    <article className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-surface-border bg-white shadow-sm transition hover:shadow-md">
       <div className="flex items-start justify-between gap-2 bg-brand-light px-4 py-3">
-        <p className="min-w-0 text-sm font-semibold leading-snug text-ink">
+        <p className="min-h-[2.75rem] min-w-0 text-sm font-semibold leading-snug text-ink">
           <span>{specLabel(locale, vehicle.group)}</span>{" "}
           <span className="text-brand">{vehicle.brand}</span>
           {shortName ? ` ${shortName}` : ""}{" "}
@@ -101,13 +101,13 @@ export function VehicleCard({ vehicle, onSelect, available, days, priceOnly }: V
             {specLabel(locale, vehicle.group)}
           </span>
         </div>
-        <div className="relative mx-auto aspect-[16/9] w-full max-w-[280px]">
+        <div className="relative mx-auto aspect-[16/9] w-full">
           <Image
             src={vehicleImagePath(vehicle.image)}
             alt={vehicle.name}
             fill
-            className="object-contain"
-            sizes="(max-width: 768px) 100vw, 280px"
+            className="object-contain object-center"
+            sizes="(max-width: 768px) 100vw, 360px"
           />
         </div>
       </div>

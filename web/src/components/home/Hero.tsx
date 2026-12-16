@@ -157,10 +157,8 @@ export function Hero({
 
   return (
     <section className="relative text-ink">
-      <div className="relative">
-      <HeroBackdrop src={backdrop} />
-      <div className="container-page relative z-10 flex flex-col justify-center pb-2 pt-14 lg:pt-16">
-        <div className="mx-auto grid max-w-3xl text-center lg:[text-shadow:0_0_12px_#fff,0_0_24px_#fff,0_1px_2px_#fff]">
+      <div className="container-page relative flex flex-col justify-center pb-2 pt-14 lg:pt-16">
+        <div className="mx-auto grid max-w-3xl text-center">
           {slides.map((item, i) => {
             const isActive = i === index;
             const Title = isActive ? "h1" : "div";
@@ -170,7 +168,7 @@ export function Hero({
                 className={`col-start-1 row-start-1 ${isActive ? "animate-hero-copy" : "invisible"}`}
                 aria-hidden={!isActive}
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted sm:text-sm lg:text-ink">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted sm:text-sm">
                   {SITE.shortName} Rent A Car
                 </p>
                 <Title className="mt-4 font-display text-[2rem] font-bold leading-[1.15] tracking-tight sm:text-5xl lg:text-[3.25rem]">
@@ -183,7 +181,7 @@ export function Hero({
                   ) : null}
                   {item.c ? ` ${item.c}` : ""}
                 </Title>
-                <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base lg:text-lg lg:text-ink">
+                <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base lg:text-lg">
                   {item.sub}
                 </p>
               </div>
@@ -215,11 +213,11 @@ export function Hero({
         </div>
 
       </div>
-      <div className="relative z-10 mt-4 w-full lg:mt-5">
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-1 lg:py-14">
+      <div className="relative mt-4 w-full lg:mt-5">
+        <HeroBackdrop src={backdrop} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-1 lg:absolute lg:inset-x-0 lg:top-4 lg:pt-0">
           <SearchBar />
         </div>
-      </div>
       </div>
       <PromoBanners slot="hero" />
     </section>
