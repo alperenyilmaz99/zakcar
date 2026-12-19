@@ -88,11 +88,6 @@ const GROUP_PAGES: Record<string, string> = {
 
 const CITY_PAGES: Record<string, string> = {
   istanbul: "İstanbul",
-  izmir: "İzmir",
-  ankara: "Ankara",
-  antalya: "Antalya",
-  kayseri: "Kayseri",
-  adana: "Adana",
 };
 
 const SERVICE_PAGES: Record<string, { title: string; desc: string }> = {
@@ -114,7 +109,7 @@ const SERVICE_PAGES: Record<string, { title: string; desc: string }> = {
   },
   "havalimani-arac-kiralama": {
     title: "Havalimanı Araç Kiralama",
-    desc: "Tüm havalimanlarında hızlı teslim.",
+    desc: "Sabiha Gökçen ve İstanbul Havalimanı'nda hızlı teslim.",
   },
 };
 
@@ -168,7 +163,11 @@ export function resolveSeoPage(slug: string): SeoPage | null {
     };
   }
 
-  if (base.includes("havalimani") && slug.endsWith("-arac-kiralama")) {
+  if (
+    base.includes("havalimani") &&
+    slug.endsWith("-arac-kiralama") &&
+    (slug.startsWith("sabiha-gokcen-") || slug.startsWith("istanbul-havalimani-"))
+  ) {
     const title = base
       .replace(/-/g, " ")
       .replace(/\bhavalimani\b/i, "Havalimanı")
@@ -225,9 +224,6 @@ export function getAllSeoSlugs(): string[] {
     "istanbul-havalimani-kredi-kartsiz-arac-kiralama",
     "sabiha-gokcen-havalimani-findeks-sorgusuz-arac-kiralama",
     "istanbul-havalimani-findeks-sorgusuz-arac-kiralama",
-    "antalya-havalimani-arac-kiralama",
-    "adnan-menderes-havalimani-arac-kiralama",
-    "esenboga-havalimani-arac-kiralama",
   ]);
   return [...slugs];
 }

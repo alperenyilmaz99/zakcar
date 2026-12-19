@@ -25,6 +25,9 @@ import {
   savePopularVehicleSlugs,
 } from "@/lib/generated-content";
 import { saveVehicleOrder } from "@/lib/vehicle-order-store";
+import { isLegalLocale, isLegalPageId } from "@/lib/legal-pages";
+import { listLegalOverrides, resetLegalPage, saveLegalPage } from "@/lib/legal-pages-store";
+import { deletePanelFaq, listPanelFaqs, savePanelFaq } from "@/lib/faq-store";
 import { heroSlideOrder } from "@/lib/hero-order";
 import { pickPopularVehicles } from "@/lib/popular-vehicles";
 import { loadPublicVehicles } from "@/lib/public-vehicles";
@@ -33,6 +36,7 @@ import { builtinHomeGap } from "@/lib/home-gap";
 import { HOME_REVIEW_CARDS } from "@/lib/home-reviews";
 import { bearerToken, createServerSupabase } from "@/lib/supabase/server";
 import { translateAndStorePost } from "@/lib/blog-i18n";
+import { serviceNeedsTranslation, translateAndStoreService } from "@/lib/service-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -133,9 +137,19 @@ export async function GET(req: Request) {
       await listHeroOrder(),
     );
     const footerServices = await listFooterServices();
+    for (const service of footerServices.items) {
+      if (!serviceNeedsTranslation(service)) continue;
+      try {
+        service.i18n = await translateAndStoreService(service, staff);
+      } catch {
+        /* çeviri sonraki açılışta yeniden denenir */
+      }
+    }
     const catalog = await loadPublicVehicles();
     const storedPopular = await listPopularVehicleSlugs();
     const homeGap = await listHomeGap();
+    const legalPages = await listLegalOverrides();
+    const faqs = await listPanelFaqs();
     const popular = pickPopularVehicles(catalog, storedPopular);
     const vehicleChoices = catalog.map((vehicle) => ({
       slug: vehicle.slug,
@@ -150,6 +164,8 @@ export async function GET(req: Request) {
       popularVehicles: { configured: storedPopular.configured, slugs: popular.map((vehicle) => vehicle.slug) },
       vehicleChoices,
       homeGap: { configured: Boolean(homeGap), copy: homeGap || builtinHomeGap() },
+      legalPages,
+      faqs,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "İçerik okunamadı.";
@@ -182,6 +198,8 @@ export async function POST(req: Request) {
     pill?: boolean;
     href?: string;
     copy?: unknown;
+    locale?: string;
+    blocks?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -329,6 +347,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ stored });
     }
 
+    if (body.kind === "legal-page") {
+      const id = (body.id || "").trim();
+      const locale = (body.locale || "").trim();
+      if (!isLegalPageId(id) || !isLegalLocale(locale)) {
+        return NextResponse.json({ error: "Sayfa veya dil geçersiz." }, { status: 400 });
+      }
+      await saveLegalPage(id, locale, body.blocks, staff);
+      return NextResponse.json({ stored: "supabase" });
+    }
+
+    if (body.kind === "faq") {
+      await savePanelFaq(body.title || "", body.body || "", staff);
+      return NextResponse.json({ stored: "supabase" });
+    }
+
     if (body.kind === "footer-service") {
       const label = (body.title || "").replace(/\s+/g, " ").trim();
       const href = normalizeServiceHref(body.href || "");
@@ -345,7 +378,17 @@ export async function POST(req: Request) {
       }
       const next: FooterService = { id: randomUUID(), href, label: label.slice(0, 60), body: text.slice(0, 5000), labelKey: "" };
       const stored = await saveFooterServices([...current.items, next], staff);
-      return NextResponse.json({ stored });
+      let translated = false;
+      let translationError = "";
+      if (serviceNeedsTranslation(next)) {
+        try {
+          next.i18n = await translateAndStoreService(next, staff);
+          translated = true;
+        } catch (error) {
+          translationError = error instanceof Error ? error.message : "Çeviri yapılamadı.";
+        }
+      }
+      return NextResponse.json({ stored, translated, translationError });
     }
 
     return NextResponse.json({ error: "Kayıt türü geçersiz." }, { status: 400 });
@@ -359,7 +402,7 @@ export async function DELETE(req: Request) {
   const staff = await staffClient(req);
   if (!staff) return NextResponse.json({ error: "Personel oturumu gerekli." }, { status: 401 });
 
-  let body: { kind?: string; slug?: string; id?: string };
+  let body: { kind?: string; slug?: string; id?: string; locale?: string };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -367,6 +410,23 @@ export async function DELETE(req: Request) {
   }
 
   try {
+    if (body.kind === "legal-page") {
+      const id = (body.id || "").trim();
+      const locale = (body.locale || "").trim();
+      if (!isLegalPageId(id) || !isLegalLocale(locale)) {
+        return NextResponse.json({ error: "Sayfa veya dil geçersiz." }, { status: 400 });
+      }
+      await resetLegalPage(id, locale, staff);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.kind === "faq") {
+      const id = (body.id || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Soru bulunamadı." }, { status: 400 });
+      await deletePanelFaq(id, staff);
+      return NextResponse.json({ ok: true });
+    }
+
     if (body.kind === "blog") {
       const slug = (body.slug || "").trim();
       if (!/^[a-z0-9-]{2,80}$/.test(slug)) return NextResponse.json({ error: "Yazı bulunamadı." }, { status: 400 });

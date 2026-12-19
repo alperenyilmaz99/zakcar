@@ -9,6 +9,7 @@ import { SegmentSection } from "@/components/home/SegmentSection";
 import { HomeFaq } from "@/components/faq/HomeFaq";
 import { HomeTail, type HomePost } from "@/components/home/HomeTail";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
+import type { PanelFaq } from "@/lib/faq-store";
 import type { HomeGapCopy } from "@/lib/home-gap";
 import type { Vehicle } from "@/lib/types";
 
@@ -20,6 +21,7 @@ export function HomeSections({
   savedReviews,
   hiddenReviewIds,
   homeGap,
+  faqs,
 }: {
   vehicles: Vehicle[];
   brands: string[];
@@ -28,6 +30,7 @@ export function HomeSections({
   savedReviews: { id: string; author: string; location: string; body: string }[];
   hiddenReviewIds: string[];
   homeGap: HomeGapCopy | null;
+  faqs: PanelFaq[];
 }) {
   const { t } = usePrefs();
 
@@ -71,7 +74,7 @@ export function HomeSections({
 
       <HomeIntro copy={homeGap} />
 
-      <HomeFaq />
+      <HomeFaq added={faqs} />
 
       <section className="home-section border-t border-surface-border bg-white">
         <div className="container-page text-center">

@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n";
 import { blogSlugFor, canonicalBlogSlug, localeOfBlogSlug } from "@/lib/blog-slugs";
+import { canonicalServiceSlug, localeOfServiceSlug, serviceSlugFor } from "@/lib/service-slugs";
 
 const LOCALES: Locale[] = ["tr", "en", "de", "ar", "ru"];
 
@@ -88,6 +89,8 @@ const TOKENS: { tr: string; en: string; de: string; ar: string; ru: string }[] =
   { tr: "havalimani", en: "airport", de: "flughafen", ar: "مطار", ru: "аэропорт" },
   { tr: "kurumsal", en: "corporate", de: "firmen", ar: "للشركات", ru: "для-компаний" },
   { tr: "ekonomik", en: "economy", de: "spar", ar: "اقتصادي", ru: "эконом" },
+  { tr: "orta-sinif", en: "medium-class", de: "mittelklasse", ar: "الفئة-المتوسطة", ru: "средний-класс" },
+  { tr: "ust-sinif", en: "upper-class", de: "oberklasse", ar: "الفئة-العليا", ru: "высший-класс" },
   { tr: "sedan", en: "sedan", de: "limousine", ar: "سيدان", ru: "седан" },
   { tr: "luks", en: "luxury", de: "luxus", ar: "فاخر", ru: "люкс" },
 ];
@@ -180,6 +183,10 @@ export function canonicalPathname(pathname: string): string {
   if (exact) return exact;
   const blogAlias = canonicalBlogSlug(path.startsWith("/blog/") ? path.slice("/blog/".length) : "");
   if (blogAlias) return `/blog/${blogAlias}`;
+  if (!path.slice(1).includes("/")) {
+    const serviceAlias = canonicalServiceSlug(path.slice(1));
+    if (serviceAlias) return `/${serviceAlias}`;
+  }
   const segment = path.slice(1);
   if (segment && !segment.includes("/")) {
     const undone = undoSlug(segment);
@@ -209,6 +216,10 @@ export function localeFromPath(pathname: string): Locale | null {
   if (path.startsWith("/blog/")) {
     const fromSlug = localeOfBlogSlug(path.slice("/blog/".length));
     if (fromSlug) return fromSlug;
+  }
+  if (!path.slice(1).includes("/")) {
+    const fromService = localeOfServiceSlug(path.slice(1));
+    if (fromService) return fromService;
   }
   const canonical = canonicalPathname(path);
   if (canonical !== path && !path.slice(1).includes("/")) {
@@ -251,6 +262,10 @@ export function localizeHref(href: string, locale: Locale): string {
   if (canonical.startsWith("/blog/") && locale !== "tr") {
     const localSlug = blogSlugFor(canonical.slice("/blog/".length), locale);
     if (localSlug) localized = `${PREFIX["/blog"][locale]}/${localSlug}`;
+  }
+  if (locale !== "tr" && !canonical.slice(1).includes("/")) {
+    const serviceSlug = serviceSlugFor(canonical, locale);
+    if (serviceSlug) localized = `/${serviceSlug}`;
   }
   return localized + query + hash;
 }

@@ -13,6 +13,7 @@ import type { ExtraPriceMap } from "@/lib/extra-prices";
 import { parseTryAmount, specLabel } from "@/lib/i18n";
 import { formatTryAmount } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
+import { SITE } from "@/lib/constants";
 import { OFFICES, isBookableOffice, resolveOfficeId } from "@/lib/offices";
 import { pickupHourIsPast, type Reservation } from "@/lib/booking";
 import { reservationStatusLabel } from "@/lib/reservation-label";
@@ -355,7 +356,21 @@ export default function RezervasyonClient() {
       <div className="container-page max-w-lg py-14 text-center">
         <div className="card p-8">
           <h1 className="font-display text-2xl font-bold">{t("book.success")}</h1>
-          <p className="mt-3 font-display text-3xl font-bold text-brand">{done.pnr}</p>
+          <p className="mt-3 text-sm leading-relaxed text-ink">
+            {t("book.whatsappNote", { phone: SITE.whatsappDisplay })}
+          </p>
+          <a
+            href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(t("book.whatsappText", { pnr: done.pnr }))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1ebe5d]"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="currentColor">
+              <path d="M17.47 14.38c-.28-.14-1.64-.81-1.9-.9-.25-.1-.44-.14-.62.14-.19.28-.71.9-.87 1.08-.16.19-.32.21-.6.07-.28-.14-1.18-.43-2.25-1.39-.83-.74-1.39-1.65-1.55-1.93-.16-.28-.02-.43.12-.57.13-.13.28-.32.42-.48.14-.16.19-.28.28-.46.1-.19.05-.35-.02-.49-.07-.14-.62-1.5-.85-2.05-.22-.53-.45-.46-.62-.47h-.53c-.19 0-.49.07-.74.35-.25.28-.97.95-.97 2.31s1 2.68 1.13 2.87c.14.19 1.96 2.99 4.75 4.19.66.29 1.18.46 1.58.58.67.21 1.27.18 1.75.11.53-.08 1.64-.67 1.87-1.32.23-.65.23-1.2.16-1.32-.07-.11-.25-.18-.53-.32ZM12.04 21.2h-.01a9.17 9.17 0 0 1-4.67-1.28l-.33-.2-3.47.91.93-3.38-.22-.35a9.16 9.16 0 0 1-1.4-4.88 9.2 9.2 0 0 1 9.18-9.2c2.45 0 4.76.96 6.49 2.7a9.13 9.13 0 0 1 2.69 6.5 9.2 9.2 0 0 1-9.19 9.18Zm7.9-16.99A10.76 10.76 0 0 0 12.04 1C6.03 1 1.14 5.89 1.14 11.9c0 1.91.5 3.78 1.45 5.43L1 23l5.82-1.53a10.82 10.82 0 0 0 5.21 1.33h.01c6.01 0 10.9-4.89 10.9-10.9 0-2.91-1.13-5.65-3.19-7.7Z" />
+            </svg>
+            {t("book.whatsappBtn")}
+          </a>
+          <p className="mt-5 font-display text-3xl font-bold text-brand">{done.pnr}</p>
           <p className="mt-3 text-sm text-ink-muted">
             {done.vehicleName}
           </p>

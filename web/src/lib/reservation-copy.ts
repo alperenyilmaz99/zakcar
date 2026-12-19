@@ -35,6 +35,12 @@ export type ReservationDoc = {
   mailDropoff: string;
   mailPhone: string;
   mailHandover: string;
+  mailApprovedSubject: string;
+  mailApprovedHeadline: string;
+  mailApprovedBody: string;
+  mailCancelSubject: string;
+  mailCancelHeadline: string;
+  mailCancelBody: string;
   pdfTitle: string;
   pdfNo: string;
   pdfDate: string;
@@ -69,6 +75,7 @@ export type ReservationDoc = {
   pdfDeposit: string;
   pdfKm: string;
   pdfReminders: string[];
+  pdfWhatsapp: string;
   pdfFarewell: string;
   pdfSectionReminders: string;
   extras: Record<string, string>;
@@ -87,6 +94,12 @@ const tr: ReservationDoc = {
   mailDropoff: "Bırakış",
   mailPhone: "Telefon",
   mailHandover: "Teslimde kimliğinizi ve sürücü belgenizi yanınızda bulundurun. Ödeme araç tesliminde alınır.",
+  mailApprovedSubject: "Rezervasyonunuz onaylandı",
+  mailApprovedHeadline: "Rezervasyonunuz onaylandı.",
+  mailApprovedBody: "Rezervasyonunuz onaylanmıştır. Araç tesliminde kimliğinizi ve sürücü belgenizi yanınızda bulundurun.",
+  mailCancelSubject: "Rezervasyonunuz iptal edildi",
+  mailCancelHeadline: "Rezervasyonunuz iptal edildi.",
+  mailCancelBody: "Rezervasyonunuz başarıyla iptal edilmiştir.",
   pdfTitle: "REZERVASYON ONAYI",
   pdfNo: "No",
   pdfDate: "Tarih",
@@ -125,6 +138,7 @@ const tr: ReservationDoc = {
     "Kiralama süresince oluşabilecek HGS / otoyol geçiş ücretleri ve trafik cezaları sürücü sorumluluğundadır.",
     "Rezervasyon güncellemeleri veya sorularınız için 7/24 müşteri hizmetlerimizle iletişime geçebilirsiniz.",
   ],
+  pdfWhatsapp: "WhatsApp:",
   pdfFarewell: "Zak Rent A Car ailesi olarak iyi yolculuklar dileriz!",
   pdfSectionReminders: "ÖNEMLİ HATIRLATMALAR",
   extras: {
@@ -150,6 +164,12 @@ const en: ReservationDoc = {
   mailDropoff: "Drop-off",
   mailPhone: "Phone",
   mailHandover: "Please bring your identity card and driving licence to the handover. Payment is taken when you collect the car.",
+  mailApprovedSubject: "Your reservation is approved",
+  mailApprovedHeadline: "Your reservation is approved.",
+  mailApprovedBody: "Your reservation has been approved. Please bring your identity card and driving licence when you collect the car.",
+  mailCancelSubject: "Your reservation is cancelled",
+  mailCancelHeadline: "Your reservation is cancelled.",
+  mailCancelBody: "Your reservation has been successfully cancelled.",
   pdfTitle: "RESERVATION CONFIRMATION",
   pdfNo: "No",
   pdfDate: "Date",
@@ -188,6 +208,7 @@ const en: ReservationDoc = {
     "HGS / toll charges and traffic fines during the rental are the driver's responsibility.",
     "For changes or questions, you can reach our customer service 24/7.",
   ],
+  pdfWhatsapp: "WhatsApp:",
   pdfFarewell: "The Zak Rent A Car team wishes you a good journey.",
   pdfSectionReminders: "IMPORTANT NOTES",
   extras: {
@@ -212,6 +233,12 @@ const de: ReservationDoc = {
   mailDropoff: "Rückgabe",
   mailPhone: "Telefon",
   mailHandover: "Bitte bringen Sie Ausweis und Führerschein zur Übergabe mit. Die Zahlung erfolgt bei der Fahrzeugübergabe.",
+  mailApprovedSubject: "Ihre Reservierung ist bestätigt",
+  mailApprovedHeadline: "Ihre Reservierung ist bestätigt.",
+  mailApprovedBody: "Ihre Reservierung wurde bestätigt. Bitte bringen Sie Ausweis und Führerschein zur Fahrzeugübergabe mit.",
+  mailCancelSubject: "Ihre Reservierung wurde storniert",
+  mailCancelHeadline: "Ihre Reservierung wurde storniert.",
+  mailCancelBody: "Ihre Reservierung wurde erfolgreich storniert.",
   pdfTitle: "RESERVIERUNGSBESTÄTIGUNG",
   pdfNo: "Nr",
   pdfDate: "Datum",
@@ -250,6 +277,7 @@ const de: ReservationDoc = {
     "HGS-/Mautgebühren und Bußgelder während der Miete trägt der Fahrer.",
     "Für Änderungen oder Fragen erreichen Sie unseren Kundendienst rund um die Uhr.",
   ],
+  pdfWhatsapp: "WhatsApp:",
   pdfFarewell: "Das Team von Zak Rent A Car wünscht eine gute Fahrt.",
   pdfSectionReminders: "WICHTIGE HINWEISE",
   extras: {
@@ -274,6 +302,12 @@ const ar: ReservationDoc = {
   mailDropoff: "التسليم",
   mailPhone: "الهاتف",
   mailHandover: "يرجى إحضار بطاقة الهوية ورخصة القيادة عند الاستلام. يتم الدفع عند تسليم السيارة.",
+  mailApprovedSubject: "تمت الموافقة على حجزك",
+  mailApprovedHeadline: "تمت الموافقة على حجزك.",
+  mailApprovedBody: "تمت الموافقة على حجزك. يرجى إحضار بطاقة الهوية ورخصة القيادة عند استلام السيارة.",
+  mailCancelSubject: "تم إلغاء حجزك",
+  mailCancelHeadline: "تم إلغاء حجزك.",
+  mailCancelBody: "تم إلغاء حجزك بنجاح.",
   pdfTitle: "تأكيد الحجز",
   pdfNo: "رقم",
   pdfDate: "التاريخ",
@@ -312,6 +346,7 @@ const ar: ReservationDoc = {
     "رسوم HGS والطرق والغرامات خلال الإيجار على مسؤولية السائق.",
     "للتعديل أو الاستفسار يمكنكم التواصل مع خدمة العملاء على مدار الساعة.",
   ],
+  pdfWhatsapp: "واتساب:",
   pdfFarewell: "يتمنى لكم فريق Zak Rent A Car رحلة سعيدة.",
   pdfSectionReminders: "ملاحظات مهمة",
   extras: {
@@ -336,6 +371,12 @@ const ru: ReservationDoc = {
   mailDropoff: "Возврат",
   mailPhone: "Телефон",
   mailHandover: "Возьмите с собой удостоверение личности и водительские права. Оплата при получении автомобиля.",
+  mailApprovedSubject: "Бронирование подтверждено",
+  mailApprovedHeadline: "Бронирование подтверждено.",
+  mailApprovedBody: "Ваше бронирование подтверждено. Возьмите с собой удостоверение личности и водительские права при получении автомобиля.",
+  mailCancelSubject: "Бронирование отменено",
+  mailCancelHeadline: "Бронирование отменено.",
+  mailCancelBody: "Ваше бронирование успешно отменено.",
   pdfTitle: "ПОДТВЕРЖДЕНИЕ БРОНИ",
   pdfNo: "№",
   pdfDate: "Дата",
@@ -374,6 +415,7 @@ const ru: ReservationDoc = {
     "Плата HGS / за дороги и штрафы во время аренды — ответственность водителя.",
     "По изменениям и вопросам служба поддержки работает круглосуточно.",
   ],
+  pdfWhatsapp: "WhatsApp:",
   pdfFarewell: "Команда Zak Rent A Car желает хорошей поездки.",
   pdfSectionReminders: "ВАЖНЫЕ НАПОМИНАНИЯ",
   extras: {

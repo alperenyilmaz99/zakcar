@@ -4,12 +4,24 @@ import { SearchBar } from "@/components/search/SearchBar";
 import { Content } from "@/components/content/ContentPage";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { footerServiceCopy } from "@/lib/footer-service-copy";
+import type { ServiceI18n } from "@/lib/footer-services";
 
-export function FooterServicePage({ title, body, href }: { title: string; body: string; href: string }) {
+export function FooterServicePage({
+  title,
+  body,
+  href,
+  i18n,
+}: {
+  title: string;
+  body: string;
+  href: string;
+  i18n?: ServiceI18n;
+}) {
   const { locale } = usePrefs();
+  const saved = locale === "tr" ? null : i18n?.[locale];
   const copy = footerServiceCopy(href, locale);
-  const shownTitle = copy?.title || title;
-  const shownBody = copy?.body || body;
+  const shownTitle = saved?.label || copy?.title || title;
+  const shownBody = saved?.body || copy?.body || body;
   const paragraphs = shownBody
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)

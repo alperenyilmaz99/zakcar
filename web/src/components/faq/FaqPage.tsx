@@ -6,10 +6,12 @@ import { FaqAccordion } from "@/components/faq/FaqAccordion";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { SITE } from "@/lib/constants";
 import { faqForLocale } from "@/lib/faq";
+import type { PanelFaq } from "@/lib/faq-store";
 
-export function FaqPage() {
+export function FaqPage({ added = [] }: { added?: PanelFaq[] }) {
   const { locale, t } = usePrefs();
   const categories = useMemo(() => faqForLocale(locale), [locale]);
+  const addedItems = added.map((item) => ({ id: item.id, q: item.question, a: item.answer }));
   const [active, setActive] = useState("all");
   const shown = active === "all" ? categories : categories.filter((c) => c.id === active);
 
@@ -43,6 +45,7 @@ export function FaqPage() {
       </div>
 
       <div className="mt-8 space-y-10">
+        {active === "all" && addedItems.length > 0 ? <FaqAccordion items={addedItems} /> : null}
         {shown.map((cat) => (
           <section key={cat.id} id={cat.id}>
             <h2 className="mb-4 font-display text-xl font-bold text-ink">{cat.title}</h2>

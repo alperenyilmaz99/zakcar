@@ -18,11 +18,6 @@ const GROUP_KEY: Record<string, MessageKey> = {
 
 const CITY: Record<string, Partial<Record<"en" | "de" | "ar" | "ru", string>>> = {
   İstanbul: { en: "Istanbul", de: "Istanbul", ar: "إسطنبول", ru: "Стамбул" },
-  İzmir: { en: "Izmir", de: "Izmir", ar: "إزمير", ru: "Измир" },
-  Ankara: { en: "Ankara", de: "Ankara", ar: "أنقرة", ru: "Анкара" },
-  Antalya: { en: "Antalya", de: "Antalya", ar: "أنطاليا", ru: "Анталья" },
-  Kayseri: { en: "Kayseri", de: "Kayseri", ar: "قيصري", ru: "Кайсери" },
-  Adana: { en: "Adana", de: "Adana", ar: "أضنة", ru: "Адана" },
 };
 
 export function LandingHeading({

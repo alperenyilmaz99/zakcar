@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LegalPagesEditor } from "@/components/panel/LegalPagesEditor";
 import { HOME_GAP_ITEM_LIMIT, type HomeGapCopy } from "@/lib/home-gap";
+import type { LegalBlock } from "@/components/content/LegalPage";
+import type { LegalPageId } from "@/lib/legal-pages";
+import type { Locale } from "@/lib/i18n";
 import { STOCK_HERO, heroSlideOrder } from "@/lib/hero-order";
 import { createClient } from "@/lib/supabase/client";
 
@@ -34,6 +38,8 @@ type ContentResponse = {
   popularVehicles?: { configured: boolean; slugs: string[] };
   vehicleChoices?: { slug: string; name: string }[];
   homeGap?: { configured: boolean; copy: HomeGapCopy };
+  legalPages?: Array<{ id: LegalPageId; locale: Locale; blocks: LegalBlock[] }>;
+  faqs?: Array<{ id: string; question: string; answer: string }>;
   error?: string;
 };
 type GenerateResponse = { error?: string; stored?: "file" | "supabase" | "both"; translated?: boolean; translationError?: string };
@@ -106,6 +112,10 @@ export default function PanelContentPage() {
   const [blogBody, setBlogBody] = useState("");
   const [blogCover, setBlogCover] = useState<File | null>(null);
   const [blogCoverPreview, setBlogCoverPreview] = useState("");
+  const [legalPages, setLegalPages] = useState<Array<{ id: LegalPageId; locale: Locale; blocks: LegalBlock[] }>>([]);
+  const [faqs, setFaqs] = useState<Array<{ id: string; question: string; answer: string }>>([]);
+  const [faqQuestion, setFaqQuestion] = useState("");
+  const [faqAnswer, setFaqAnswer] = useState("");
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -126,6 +136,8 @@ export default function PanelContentPage() {
     setVehicleChoices(data.vehicleChoices || []);
     if (data.homeGap?.copy) setGap(data.homeGap.copy);
     setGapConfigured(data.homeGap?.configured === true);
+    setLegalPages(data.legalPages || []);
+    setFaqs(data.faqs || []);
   }, []);
 
   useEffect(() => {
@@ -449,9 +461,13 @@ export default function PanelContentPage() {
       setServiceHref("");
       setServiceBody("");
       setNote(
-        payload.stored === "file"
-          ? "Footer’a eklendi. Canlı sitede kalması için supabase/footer-services.sql dosyasını SQL Editor’da bir kez çalıştırın."
-          : "Hizmet footer’a eklendi.",
+        payload.translationError
+          ? `Hizmet eklendi. Çeviri yapılamadı: ${payload.translationError}`
+          : payload.translated
+            ? "Hizmet eklendi. İngilizce, Almanca, Arapça ve Rusça metin ile adresler hazır."
+            : payload.stored === "file"
+              ? "Footer’a eklendi. Canlı sitede kalması için supabase/footer-services.sql dosyasını SQL Editor’da bir kez çalıştırın."
+              : "Hizmet footer’a eklendi.",
       );
       await load();
     } catch (e) {
@@ -496,8 +512,142 @@ export default function PanelContentPage() {
     <div>
       <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">İçerik</h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-        Anasayfa cümleleri, sıkça sorulan soruların üstündeki metin, popüler araçlar, footer hizmetleri, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
+        Anasayfa cümleleri, sıkça sorulan soruların üstündeki metin, popüler araçlar, footer hizmetleri, bilgilendirme sayfaları, yorum ve blog buradan eklenir. Üst menüdeki Hizmetler listesi burada değişmez.
       </p>
+      <LegalPagesEditor
+        overrides={legalPages}
+        busy={busy !== null}
+        onSave={async (id, locale, blocks) => {
+          setBusy("legal");
+          setError("");
+          setNote("");
+          try {
+            const token = await staffToken();
+            const res = await fetch("/api/panel/content", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ kind: "legal-page", id, locale, blocks }),
+            });
+            const json = (await res.json()) as { error?: string };
+            if (!res.ok) throw new Error(json.error || "Metin kaydedilemedi.");
+            setNote("Bilgilendirme metni kaydedildi.");
+            await load();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Metin kaydedilemedi.");
+          } finally {
+            setBusy(null);
+          }
+        }}
+        onReset={async (id, locale) => {
+          setBusy("legal");
+          setError("");
+          setNote("");
+          try {
+            const token = await staffToken();
+            const res = await fetch("/api/panel/content", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ kind: "legal-page", id, locale }),
+            });
+            const json = (await res.json()) as { error?: string };
+            if (!res.ok) throw new Error(json.error || "Metin geri alınamadı.");
+            setNote("Sayfa varsayılan metne döndü.");
+            await load();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Metin geri alınamadı.");
+          } finally {
+            setBusy(null);
+          }
+        }}
+      />
+
+      <form
+        className="card mt-8 grid gap-3 p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void (async () => {
+            setBusy("faq");
+            setError("");
+            setNote("");
+            try {
+              const token = await staffToken();
+              const res = await fetch("/api/panel/content", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ kind: "faq", title: faqQuestion, body: faqAnswer }),
+              });
+              const json = (await res.json()) as { error?: string };
+              if (!res.ok) throw new Error(json.error || "Soru eklenemedi.");
+              setFaqQuestion("");
+              setFaqAnswer("");
+              setNote("Soru eklendi. Anasayfada en üstte görünür.");
+              await load();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Soru eklenemedi.");
+            } finally {
+              setBusy(null);
+            }
+          })();
+        }}
+      >
+        <h2 className="font-display text-lg font-semibold text-ink">Sıkça sorulan soru ekle</h2>
+        <p className="text-sm text-ink-muted">
+          Yeni soru anasayfada en üstte görünür. Anasayfada en fazla 6 soru durur. Tüm sorular sayfasında eklenen soruların hepsi listelenir.
+        </p>
+        <label className="block text-sm">
+          <span className="text-ink-muted">Soru</span>
+          <input required value={faqQuestion} onChange={(event) => setFaqQuestion(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-surface-border px-3" />
+        </label>
+        <label className="block text-sm">
+          <span className="text-ink-muted">Cevap</span>
+          <textarea required value={faqAnswer} onChange={(event) => setFaqAnswer(event.target.value)} rows={4} className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2" />
+        </label>
+        <button type="submit" className="btn-primary w-fit" disabled={busy !== null}>
+          {busy === "faq" ? "Ekleniyor…" : "Soruyu ekle"}
+        </button>
+        {faqs.length > 0 ? (
+          <ul className="mt-2 divide-y divide-surface-border border-t border-surface-border">
+            {faqs.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div>
+                  <p className="font-semibold text-ink">{item.question}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{item.answer}</p>
+                </div>
+                <button
+                  type="button"
+                  className="text-sm text-brand"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    void (async () => {
+                      setBusy("faq");
+                      setError("");
+                      setNote("");
+                      try {
+                        const token = await staffToken();
+                        const res = await fetch("/api/panel/content", {
+                          method: "DELETE",
+                          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                          body: JSON.stringify({ kind: "faq", id: item.id }),
+                        });
+                        const json = (await res.json()) as { error?: string };
+                        if (!res.ok) throw new Error(json.error || "Soru silinemedi.");
+                        setNote("Soru silindi.");
+                        await load();
+                      } catch (e) {
+                        setError(e instanceof Error ? e.message : "Soru silinemedi.");
+                      } finally {
+                        setBusy(null);
+                      }
+                    })();
+                  }}
+                >
+                  Sil
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </form>
 
       <form
         className="card mt-8 grid gap-3 p-4"
@@ -763,7 +913,7 @@ export default function PanelContentPage() {
       >
         <h2 className="font-display text-lg font-semibold text-ink">Footer hizmetleri</h2>
         <p className="text-sm text-ink-muted">
-          Buradaki liste yalnızca sayfanın altındaki Hizmetler sütununu değiştirir. Üst menüdeki dört hizmet aynı kalır. Sayfa metni yazarsanız, bağlantıdaki yeni adres o metni açar. Örnek adres: /havaalani-transfer. Metin her dilde yazdığınız gibi görünür.
+          Buradaki liste yalnızca sayfanın altındaki Hizmetler sütununu değiştirir. Üst menüdeki dört hizmet aynı kalır. Sayfa metni yazarsanız, bağlantıdaki yeni adres o metni açar. Örnek adres: /havaalani-transfer. Eklenen hizmet adı, metni ve adresi diğer dillere çevrilir.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">

@@ -11,6 +11,7 @@ import { listExtraPrices } from "./generated-content";
 import { specLabel } from "./i18n";
 import { docLocale, fillDoc, reservationDoc, type DocLocale, type ReservationDoc } from "./reservation-copy";
 import { SITE } from "./constants";
+import { createServerSupabase, hasServerSupabase } from "./supabase/server";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -66,12 +67,12 @@ export async function buildReservationPdf(input: ReservationPdfInput): Promise<U
   const issued = istanbulParts(input.issuedAt ?? new Date(), copy.intl);
   const start = istanbulParts(new Date(input.reservation.startAt), copy.intl);
   const end = istanbulParts(new Date(input.reservation.endAt), copy.intl);
-  const vehicle = getVehicleBySlug(input.modelSlug);
-  const shortName = (input.reservation.vehicleName || vehicle?.name || "Araç").replace(
+  const vehicle = await vehicleSpecs(input.modelSlug);
+  const shortName = (input.reservation.vehicleName || vehicle.name || "Araç").replace(
     /\s+Araç Kiralama$/i,
     "",
   );
-  const spec = `${specLabel(locale, vehicle?.transmission || "—")} / ${specLabel(locale, vehicle?.fuel || "—")}`;
+  const spec = `${specLabel(locale, vehicle.transmission)} / ${specLabel(locale, vehicle.fuel)}`;
   const customerName = `${titleCase(input.customer.firstName, copy.intl)} ${input.customer.lastName.toLocaleUpperCase(copy.intl)}`.trim();
   const contentW = PAGE_W - M * 2;
 
@@ -106,9 +107,34 @@ export async function buildReservationPdf(input: ReservationPdfInput): Promise<U
   const days = rentalDays(input.reservation.startAt, input.reservation.endAt);
   const kmLine = fillDoc(copy.pdfKm, { days, km: includedKm(days).toLocaleString(copy.intl) });
   drawReminders(pageOut, font, bold, top, contentW, kmLine, copy);
-  drawFooter(page, font, issued.year);
+  drawFooter(pageOut, font, issued.year, copy);
 
   return pdf.save();
+}
+
+async function vehicleSpecs(slug: string) {
+  const fallback = getVehicleBySlug(slug);
+  let transmission = fallback?.transmission || "—";
+  let fuel = fallback?.fuel || "—";
+  const normalized = slug.replace(/-arac-kiralama$/, "");
+  if (normalized && hasServerSupabase()) {
+    try {
+      const supabase = createServerSupabase();
+      const { data } = await supabase
+        .from("vehicle_models")
+        .select("fuel, transmission")
+        .eq("slug", normalized)
+        .maybeSingle();
+      const row = data as { fuel: string | null; transmission: string | null } | null;
+      if (row) {
+        transmission = row.transmission?.trim() || transmission;
+        fuel = row.fuel?.trim() || fuel;
+      }
+    } catch {
+      /* katalogdaki değer kalsın */
+    }
+  }
+  return { name: fallback?.name, transmission, fuel };
 }
 
 function drawHeader(
@@ -416,14 +442,18 @@ function drawReminders(
   });
 }
 
-function drawFooter(page: PDFPage, font: PDFFont, year: string) {
-  const y = 36;
-  page.drawRectangle({ x: M, y: y + 16, width: PAGE_W - M * 2, height: 0.6, color: LINE });
+function drawFooter(page: PDFPage, font: PDFFont, year: string, copy: ReservationDoc) {
+  const y = 22;
+  page.drawRectangle({ x: M, y: y + 28, width: PAGE_W - M * 2, height: 0.6, color: LINE });
   const left = `Zak Rent a Car © ${year}`;
   const mid = `zakrentacar.com | ${SITE.email}`;
-  page.drawText(left, { x: M, y, size: 8, font, color: INK });
+  const contacts = `${copy.pdfPhone} ${SITE.phone}    ${copy.pdfWhatsapp} ${SITE.whatsappDisplay}`;
+  page.drawText(left, { x: M, y: y + 14, size: 8, font, color: INK });
   const midW = font.widthOfTextAtSize(mid, 8);
-  page.drawText(mid, { x: (PAGE_W - midW) / 2, y, size: 8, font, color: MUTED });
+  page.drawText(mid, { x: (PAGE_W - midW) / 2, y: y + 14, size: 8, font, color: MUTED });
+  const contactSize = fitSize(contacts, font, 8, PAGE_W - M * 2);
+  const contactsW = font.widthOfTextAtSize(contacts, contactSize);
+  page.drawText(contacts, { x: (PAGE_W - contactsW) / 2, y, size: contactSize, font, color: INK });
 }
 
 function drawSection(page: PDFPage, bold: PDFFont, title: string, top: number) {

@@ -36,11 +36,11 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           ar: "كيف أحجز سيارة؟",
         },
         a: {
-          tr: "zakcar.com üzerinden alış yerini ve tarihleri seçip uygun aracı birkaç adımda rezerve edebilirsiniz. Ayrıca 7/24 WhatsApp hattımız {whatsapp} veya çağrı merkezimiz {phone} üzerinden de rezervasyon yapılır. E-posta: {email}.",
-          en: "Pick a location and dates on zakcar.com and book in a few steps. You can also reserve 24/7 via WhatsApp {whatsapp} or our call center {phone}. Email: {email}.",
-          de: "Wählen Sie auf zakcar.com Ort und Daten und buchen Sie in wenigen Schritten. Reservierung auch rund um die Uhr per WhatsApp {whatsapp} oder Callcenter {phone}. E-Mail: {email}.",
-          ru: "Выберите место и даты на zakcar.com и забронируйте за несколько шагов. Также круглосуточно: WhatsApp {whatsapp} или колл-центр {phone}. Почта: {email}.",
-          ar: "اختر الموقع والتواريخ على zakcar.com وأكمل الحجز في خطوات قليلة. كما يمكنك الحجز على مدار الساعة عبر واتساب {whatsapp} أو مركز الاتصال {phone}. البريد: {email}.",
+          tr: "zakrentacar.com üzerinden alış yerini ve tarihleri seçip uygun aracı birkaç adımda rezerve edebilirsiniz. Ayrıca 7/24 WhatsApp hattımız {whatsapp} veya çağrı merkezimiz {phone} üzerinden de rezervasyon yapılır. E-posta: {email}.",
+          en: "Pick a location and dates on zakrentacar.com and book in a few steps. You can also reserve 24/7 via WhatsApp {whatsapp} or our call center {phone}. Email: {email}.",
+          de: "Wählen Sie auf zakrentacar.com Ort und Daten und buchen Sie in wenigen Schritten. Reservierung auch rund um die Uhr per WhatsApp {whatsapp} oder Callcenter {phone}. E-Mail: {email}.",
+          ru: "Выберите место и даты на zakrentacar.com и забронируйте за несколько шагов. Также круглосуточно: WhatsApp {whatsapp} или колл-центр {phone}. Почта: {email}.",
+          ar: "اختر الموقع والتواريخ على zakrentacar.com وأكمل الحجز في خطوات قليلة. كما يمكنك الحجز على مدار الساعة عبر واتساب {whatsapp} أو مركز الاتصال {phone}. البريد: {email}.",
         },
       },
       {
@@ -449,19 +449,29 @@ export function homeFaqForLocale(locale: Locale) {
     }));
 }
 
-export function faqJsonLd(locale: Locale = "tr") {
+export function faqJsonLd(locale: Locale = "tr", added: Array<{ question: string; answer: string }> = []) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     url: "https://www.zakrentacar.com/sik-sorulan-sorular",
     publisher: { "@id": "https://www.zakrentacar.com/#autorental" },
-    mainEntity: allFaqItems().map((item) => ({
-      "@type": "Question",
-      name: item.q[locale],
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: fillFaq(item.a[locale]),
-      },
-    })),
+    mainEntity: [
+      ...added.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
+      ...allFaqItems().map((item) => ({
+        "@type": "Question",
+        name: item.q[locale],
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: fillFaq(item.a[locale]),
+        },
+      })),
+    ],
   };
 }

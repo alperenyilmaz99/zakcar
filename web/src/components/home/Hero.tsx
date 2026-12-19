@@ -58,7 +58,7 @@ const MOTTOS = [
     c: "hero.m5.c",
     sub: "hero.m5.sub",
     tag: "hero.m5.tag",
-    accent: "#111111",
+    accent: "#E30613",
     pill: true,
   },
 ] as const satisfies readonly {

@@ -129,3 +129,87 @@ export async function sendReservationConfirmation(input: ReservationPdfInput & {
     return false;
   }
 }
+
+export async function sendReservationDecisionMail(input: {
+  kind: "approved" | "cancelled";
+  email: string;
+  name: string;
+  pnr: string;
+  vehicle: string;
+  pickup: string;
+  dropoff: string;
+  startAt: string;
+  endAt: string;
+  phone: string;
+  locale?: string;
+}): Promise<boolean> {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS;
+  const to = input.email.trim();
+  if (!host || !user || !pass || !to) return false;
+
+  try {
+    const locale = docLocale(input.locale);
+    const copy = reservationDoc(locale);
+    const port = Number(process.env.SMTP_PORT || 587);
+    const secure = process.env.SMTP_SECURE === "true" || port === 465;
+    const approved = input.kind === "approved";
+    const subject = approved ? copy.mailApprovedSubject : copy.mailCancelSubject;
+    const headline = approved ? copy.mailApprovedHeadline : copy.mailCancelHeadline;
+    const body = approved ? copy.mailApprovedBody : copy.mailCancelBody;
+    const dear = fillDoc(copy.mailDear, { name: input.name });
+    const vehicle = input.vehicle.replace(/\s+Araç Kiralama$/i, "");
+    const pickupWhen = when(input.startAt, copy.intl);
+    const dropoffWhen = when(input.endAt, copy.intl);
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user, pass },
+    });
+    const lines = [
+      headline,
+      "",
+      dear,
+      "",
+      body,
+      "",
+      `${copy.mailPnr}: ${input.pnr}`,
+      `${copy.mailVehicle}: ${vehicle}`,
+      `${copy.mailPickup}: ${input.pickup} — ${pickupWhen}`,
+      `${copy.mailDropoff}: ${input.dropoff} — ${dropoffWhen}`,
+      `${copy.mailPhone}: ${input.phone}`,
+      "",
+      "ZakCar Rent a Car",
+      SITE.phone,
+      `WhatsApp ${SITE.whatsappDisplay}`,
+      OFFICE,
+    ];
+    const htmlDir = locale === "ar" ? "rtl" : "ltr";
+    const html = `<div dir="${htmlDir}" style="font-family:Arial,sans-serif;color:#1a1d24;line-height:1.5">
+<p style="font-size:22px;font-weight:700;margin:0 0 12px">${escapeHtml(headline)}</p>
+<p>${escapeHtml(dear)}</p>
+<p>${escapeHtml(body)}</p>
+<p><strong>${escapeHtml(copy.mailPnr)}:</strong> ${escapeHtml(input.pnr)}<br>
+<strong>${escapeHtml(copy.mailVehicle)}:</strong> ${escapeHtml(vehicle)}<br>
+<strong>${escapeHtml(copy.mailPickup)}:</strong> ${escapeHtml(input.pickup)} — ${escapeHtml(pickupWhen)}<br>
+<strong>${escapeHtml(copy.mailDropoff)}:</strong> ${escapeHtml(input.dropoff)} — ${escapeHtml(dropoffWhen)}<br>
+<strong>${escapeHtml(copy.mailPhone)}:</strong> ${escapeHtml(input.phone)}</p>
+<p>ZakCar Rent a Car<br>${escapeHtml(SITE.phone)}<br>WhatsApp ${escapeHtml(SITE.whatsappDisplay)}<br>${escapeHtml(OFFICE)}</p>
+</div>`;
+    await transporter.sendMail({
+      from: senderFrom(),
+      to,
+      bcc: notifyCopies(to),
+      replyTo: OFFICE,
+      subject: `${subject} — ${input.pnr}`,
+      text: lines.join("\n"),
+      html,
+    });
+    return true;
+  } catch {
+    console.error("Rezervasyon durum e-postası gönderilemedi.");
+    return false;
+  }
+}

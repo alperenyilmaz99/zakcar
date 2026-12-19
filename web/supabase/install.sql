@@ -1942,7 +1942,8 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- Müsaitlik: model başına boş filo adedi
+-- Müsaitlik: model başına boş filo adedi.
+-- Onay bekleyen rezervasyon aracı kapatmaz; yalnızca aktif kiralama ve bakım kapatır.
 -- ---------------------------------------------------------------------------
 create or replace function public.availability_by_model(
   p_start_at timestamptz,
@@ -1961,7 +1962,7 @@ as $$
         and not exists (
           select 1 from public.rentals r
           where r.fleet_vehicle_id = fv.id
-            and r.status in ('aktif', 'bekliyor')
+            and r.status = 'aktif'
             and r.start_at < p_end_at
             and r.end_at > p_start_at
         )
@@ -2111,7 +2112,7 @@ begin
     and not exists (
       select 1 from public.rentals r
       where r.fleet_vehicle_id = fv.id
-        and r.status in ('aktif', 'bekliyor')
+        and r.status = 'aktif'
         and r.start_at < v_end
         and r.end_at > v_start
     )

@@ -1,15 +1,18 @@
 import { LegalPage } from "@/components/content/LegalPage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/lib/constants";
-import { PRIVACY } from "@/lib/legal/privacy";
+import { loadLegalCopy } from "@/lib/legal-pages-store";
 import { webPageJsonLd } from "@/lib/business-jsonld";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Gizlilik Politikası",
   description: `${SITE.shortName} gizlilik politikası — kişisel bilgilerin toplanması, kullanımı ve korunması.`,
 };
 
-export default function Page() {
+export default async function Page() {
+  const copy = await loadLegalCopy("privacy");
   return (
     <>
       <JsonLd
@@ -19,7 +22,7 @@ export default function Page() {
           description: `${SITE.shortName} gizlilik politikası — kişisel bilgilerin toplanması, kullanımı ve korunması.`,
         })}
       />
-      <LegalPage titleKey="nav.privacy" copy={PRIVACY} />
+      <LegalPage titleKey="nav.privacy" copy={copy} />
     </>
   );
 }

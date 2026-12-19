@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { ManualReservationForm } from "@/components/panel/ManualReservationForm";
 import { RentalDocumentList } from "@/components/panel/RentalDocumentList";
 import { ReservationApproval } from "@/components/panel/ReservationApproval";
-import { approveRental, downloadReservationPdf, fetchRentals, updateRentalStatus } from "@/lib/panel-api";
+import { ReservationEditor } from "@/components/panel/ReservationEditor";
+import { approveRental, downloadReservationPdf, fetchRentals, rentalMailWarning, updateRentalStatus } from "@/lib/panel-api";
 import type { RentalDocumentKind } from "@/lib/panel-types";
 import { stripLocaleNote } from "@/lib/reservation-copy";
 import { RENTAL_STATUS_LABEL } from "@/lib/panel-data";
@@ -18,6 +19,7 @@ function RentalsInner() {
   const params = useSearchParams();
   const initial = params.get("durum") ?? "hepsi";
   const pnrQuery = params.get("pnr") ?? "";
+  const editQuery = params.get("duzenle") === "1";
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>(
     FILTERS.includes(initial as (typeof FILTERS)[number])
       ? (initial as (typeof FILTERS)[number])
@@ -31,12 +33,15 @@ function RentalsInner() {
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const detailRef = useRef<HTMLElement>(null);
+  const openedEdit = useRef(false);
 
   function revealDetail(id: string) {
     setSelected(id);
     setApproving(false);
+    setEditing(false);
     requestAnimationFrame(() => {
       const node = detailRef.current;
       if (!node) return;
@@ -66,10 +71,16 @@ function RentalsInner() {
   useEffect(() => {
     if (!pnrQuery) return;
     const match = rentals.find((rental) => rental.pnr.toLowerCase() === pnrQuery.toLowerCase());
-    if (match) revealDetail(match.id);
+    if (match) {
+      revealDetail(match.id);
+      if (editQuery && !openedEdit.current) {
+        openedEdit.current = true;
+        setEditing(true);
+      }
+    }
     // revealDetail only selects the matching reservation and scrolls its detail into view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pnrQuery, rentals]);
+  }, [pnrQuery, editQuery, rentals]);
 
   const list = useMemo(() => {
     let items = rentals;
@@ -94,9 +105,10 @@ function RentalsInner() {
     setSaving(true);
     setActionError("");
     try {
-      await updateRentalStatus(detail.id, status);
+      const result = await updateRentalStatus(detail.id, status);
       setApproving(false);
       setRentals(await fetchRentals());
+      if (result) setActionError(rentalMailWarning(result));
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Güncellenemedi");
     } finally {
@@ -109,9 +121,10 @@ function RentalsInner() {
     setSaving(true);
     setActionError("");
     try {
-      await approveRental(detail.id, files);
+      const result = await approveRental(detail.id, files);
       setApproving(false);
       setRentals(await fetchRentals());
+      setActionError(rentalMailWarning(result));
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Onaylanamadı");
     } finally {
@@ -151,6 +164,7 @@ function RentalsInner() {
         </div>
         <p className="text-sm text-ink-muted">{list.length} kayıt</p>
       </div>
+      {actionError ? <p className="mt-4 text-sm text-rose-600">{actionError}</p> : null}
 
       <ManualReservationForm
         onCreated={(pnr) => {
@@ -242,6 +256,20 @@ function RentalsInner() {
                 </div>
                 <RentalStatusBadge status={detail.status} approved={Boolean(detail.approvedAt)} />
               </div>
+              {editing ? (
+                <ReservationEditor
+                  rentalId={detail.id}
+                  onClose={() => setEditing(false)}
+                  onSaved={() => {
+                    setEditing(false);
+                    void fetchRentals()
+                      .then(setRentals)
+                      .catch((err: unknown) => {
+                        setActionError(err instanceof Error ? err.message : "Liste yenilenemedi");
+                      });
+                  }}
+                />
+              ) : (
               <dl className="space-y-3 text-sm">
                 <div>
                   <dt className="text-ink-muted">Telefon</dt>
@@ -303,12 +331,18 @@ function RentalsInner() {
                   <div className="rounded-xl bg-surface-soft px-3 py-2 text-ink-muted">{stripLocaleNote(detail.notes)}</div>
                 ) : null}
               </dl>
+              )}
               <RentalDocumentList documents={detail.documents} />
               {waiting && approving ? (
                 <ReservationApproval saving={saving} onClose={() => setApproving(false)} onConfirm={(files) => void confirmApproval(files)} />
               ) : null}
               <div className="flex flex-wrap gap-2">
-                {waiting && !approving ? (
+                {!editing ? (
+                  <button type="button" disabled={saving} onClick={() => { setApproving(false); setEditing(true); }} className="btn-outline text-sm">
+                    Düzenle
+                  </button>
+                ) : null}
+                {waiting && !approving && !editing ? (
                   <button type="button" disabled={saving} onClick={() => setApproving(true)} className="btn-primary text-sm">
                     Rezervasyonu onayla
                   </button>
@@ -329,7 +363,7 @@ function RentalsInner() {
                 >
                   {downloading ? "PDF hazırlanıyor" : "PDF indir"}
                 </button>
-                {actions.map((action) => (
+                {(editing ? [] : actions).map((action) => (
                     <button
                       key={action.status}
                       type="button"
@@ -341,7 +375,6 @@ function RentalsInner() {
                     </button>
                   ))}
               </div>
-              {actionError && <p className="text-sm text-rose-600">{actionError}</p>}
             </div>
           ) : (
             <p className="text-sm text-ink-muted">Detay için bir kiralama seçin.</p>

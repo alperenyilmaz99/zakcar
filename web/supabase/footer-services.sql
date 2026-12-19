@@ -11,6 +11,7 @@ create table if not exists public.site_footer_services (
 );
 
 alter table public.site_footer_services add column if not exists body text not null default '';
+alter table public.site_footer_services add column if not exists i18n jsonb not null default '{}'::jsonb;
 
 alter table public.site_footer_services enable row level security;
 

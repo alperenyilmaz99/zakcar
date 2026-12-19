@@ -47,7 +47,7 @@ export const SEGMENTS: SegmentDef[] = [
     href: "/minivan-arac-kiralama",
     title: "seg.minivan.title",
     desc: "seg.minivan.desc",
-    image: "/assets/images/vehicles/png/fiat-doblo.png",
+    image: "/assets/images/vehicles/png/citroen-berlingo.png",
     alt: "Minivan",
     label: "Minivan",
   },

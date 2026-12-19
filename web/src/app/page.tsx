@@ -2,6 +2,7 @@ import { Hero } from "@/components/home/Hero";
 import { HomeSections } from "@/components/home/HomeSections";
 import { autoRentalJsonLd } from "@/lib/business-jsonld";
 import { getPublishedBlogPosts } from "@/lib/blog";
+import { listPanelFaqs } from "@/lib/faq-store";
 import { listHeroLines, listHeroOrder, listHiddenKeys, listHomeGap, listPopularVehicleSlugs, listReviews } from "@/lib/generated-content";
 import { heroSlideOrder } from "@/lib/hero-order";
 import { pickPopularVehicles } from "@/lib/popular-vehicles";
@@ -23,10 +24,11 @@ export default async function HomePage() {
   const vehicles = pickPopularVehicles(catalog, popular);
   const groups = getGroups();
   const brands = getBrands();
-  const [published, savedReviews, hiddenReviewIds] = await Promise.all([
+  const [published, savedReviews, hiddenReviewIds, faqs] = await Promise.all([
     getPublishedBlogPosts(),
     listReviews(),
     listHiddenKeys("review"),
+    listPanelFaqs(),
   ]);
   const posts = published
     .slice(0, 3)
@@ -49,6 +51,7 @@ export default async function HomePage() {
         }))}
         hiddenReviewIds={hiddenReviewIds}
         homeGap={homeGap}
+        faqs={faqs}
       />
     </>
   );

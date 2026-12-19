@@ -1,15 +1,18 @@
 import { LegalPage } from "@/components/content/LegalPage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/lib/constants";
-import { KVKK } from "@/lib/legal/kvkk";
+import { loadLegalCopy } from "@/lib/legal-pages-store";
 import { webPageJsonLd } from "@/lib/business-jsonld";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Kişisel Verilerin Korunması",
   description: `${SITE.shortName} KVKK aydınlatma metni — kişisel verilerin işlenmesi ve haklarınız.`,
 };
 
-export default function Page() {
+export default async function Page() {
+  const copy = await loadLegalCopy("kvkk");
   return (
     <>
       <JsonLd
@@ -19,7 +22,7 @@ export default function Page() {
           description: `${SITE.shortName} KVKK aydınlatma metni — kişisel verilerin işlenmesi ve haklarınız.`,
         })}
       />
-      <LegalPage titleKey="nav.kvkk" copy={KVKK} />
+      <LegalPage titleKey="nav.kvkk" copy={copy} />
     </>
   );
 }

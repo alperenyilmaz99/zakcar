@@ -4,7 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BlogBlock } from "@/lib/blog-types";
 import type { HeroLine, SiteReview, StoredPost } from "@/lib/content-types";
 import { hydratePostI18n, type PostI18n } from "@/lib/blog-i18n";
-import { DEFAULT_FOOTER_SERVICES, isFooterService, type FooterService } from "@/lib/footer-services";
+import { DEFAULT_FOOTER_SERVICES, isFooterService, type FooterService, type ServiceI18n } from "@/lib/footer-services";
+import { loadServiceSlugMap } from "@/lib/service-slugs";
 import { normalizeHomeGap, type HomeGapCopy } from "@/lib/home-gap";
 import { normalizeExtraPrices, type ExtraPriceMap } from "@/lib/extra-prices";
 import { heroSlideOrder } from "@/lib/hero-order";
@@ -602,7 +603,14 @@ export async function saveExtraPrices(
 
 const FOOTER_READY = "__ready";
 
-function mapFooterRow(row: { id: string; href: string; label: string | null; label_key: string | null; body?: string | null }): FooterService {
+function mapFooterRow(row: {
+  id: string;
+  href: string;
+  label: string | null;
+  label_key: string | null;
+  body?: string | null;
+  i18n?: ServiceI18n | null;
+}): FooterService {
   const key = row.label_key || "";
   return {
     id: row.id,
@@ -610,6 +618,7 @@ function mapFooterRow(row: { id: string; href: string; label: string | null; lab
     label: row.label || "",
     body: row.body || "",
     labelKey: key === "nav.noCard" || key === "nav.findeks" || key === "nav.longTerm" || key === "nav.corporate" ? key : "",
+    i18n: row.i18n && typeof row.i18n === "object" ? row.i18n : {},
   };
 }
 
@@ -621,10 +630,19 @@ async function remoteFooterServices(): Promise<{ configured: boolean; items: Foo
     if (missingTable(error)) return null;
     throw new Error(error.message);
   }
-  const rows = (data || []) as { id: string; href: string; label: string | null; label_key: string | null; body?: string | null }[];
+  const rows = (data || []) as {
+    id: string;
+    href: string;
+    label: string | null;
+    label_key: string | null;
+    body?: string | null;
+    i18n?: ServiceI18n | null;
+  }[];
+  const items = rows.filter((row) => row.id !== FOOTER_READY).map(mapFooterRow);
+  loadServiceSlugMap(items);
   return {
     configured: rows.some((row) => row.id === FOOTER_READY),
-    items: rows.filter((row) => row.id !== FOOTER_READY).map(mapFooterRow),
+    items,
   };
 }
 
@@ -632,7 +650,10 @@ export async function listFooterServices(): Promise<{ configured: boolean; items
   const file = readContentFile();
   const remote = await remoteFooterServices();
   if (remote?.configured) return { configured: true, items: remote.items };
-  if (file.footerServicesConfigured) return { configured: true, items: file.footerServices };
+  if (file.footerServicesConfigured) {
+    loadServiceSlugMap(file.footerServices);
+    return { configured: true, items: file.footerServices };
+  }
   return { configured: false, items: DEFAULT_FOOTER_SERVICES };
 }
 
@@ -658,6 +679,7 @@ export async function saveFooterServices(
           label: item.label,
           body: item.body || "",
           label_key: item.labelKey,
+          i18n: item.i18n || {},
           sort_order: index,
         })),
       ];
@@ -768,9 +790,13 @@ export async function resetHomeGap(staff?: SupabaseClient | null): Promise<"both
 }
 
 export async function footerServicePage(slug: string): Promise<FooterService | null> {
-  if (!/^[a-z0-9-]{2,80}$/.test(slug)) return null;
-  const href = `/${slug}`;
+  if (!slug || slug.includes("/") || slug.length > 80) return null;
   const { items } = await listFooterServices();
-  const found = items.find((item) => item.href.split("?")[0].replace(/\/$/, "") === href && item.body.trim());
+  const found = items.find((item) => {
+    if (!item.body.trim()) return false;
+    const href = item.href.split("?")[0].replace(/\/$/, "");
+    if (href === `/${slug}`) return true;
+    return Object.values(item.i18n || {}).some((copy) => copy?.slug === slug);
+  });
   return found ?? null;
 }

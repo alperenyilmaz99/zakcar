@@ -38,25 +38,25 @@ export function SegmentSection() {
           <p className="mx-auto mt-3 max-w-2xl text-sm text-ink-muted sm:text-base">{t("seg.sub")}</p>
         </div>
 
-        <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-          {SEGMENTS.filter((seg) => seg.id !== "minivan").map((seg) => (
-            <div key={seg.id} className="flex flex-col items-center text-center">
-              <div className="relative mb-5 h-[120px] w-full max-w-[220px]">
+        <div className="mt-12 flex items-start gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-6 lg:gap-5 lg:overflow-visible">
+          {SEGMENTS.filter((seg) => seg.id !== "ust").map((seg) => (
+            <div key={seg.id} className="flex w-36 shrink-0 flex-col items-center text-center sm:w-40 lg:w-auto">
+              <div className="relative mb-4 h-[88px] w-full lg:h-[104px]">
                 <Image
                   src={images[seg.id] || seg.image}
                   alt={seg.alt}
                   fill
                   className="object-contain object-center"
-                  sizes="220px"
+                  sizes="180px"
                 />
               </div>
-              <h3 className="font-display text-lg font-semibold text-ink">{t(seg.title)}</h3>
-              <p className="mt-1.5 min-h-[40px] max-w-[220px] text-sm leading-snug text-ink-muted">
+              <h3 className="font-display text-base font-semibold text-ink lg:text-lg">{t(seg.title)}</h3>
+              <p className="mt-1.5 min-h-[40px] text-xs leading-snug text-ink-muted sm:text-sm">
                 {t(seg.desc)}
               </p>
               <Link
                 href={seg.href}
-                className="mt-5 inline-flex items-center justify-center rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+                className="mt-4 inline-flex items-center justify-center rounded-full bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-dark sm:text-sm"
               >
                 {t("seg.cta")}
               </Link>

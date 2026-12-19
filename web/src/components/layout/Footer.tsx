@@ -33,7 +33,7 @@ const POPULAR_CARS = [
 ];
 
 export function Footer() {
-  const { t } = usePrefs();
+  const { locale, t } = usePrefs();
   const districts = useDistricts();
   const [savedServices, setSavedServices] = useState<FooterService[] | null>(null);
 
@@ -59,7 +59,13 @@ export function Footer() {
   ];
   const services = (savedServices ?? DEFAULT_FOOTER_SERVICES).map((item) => ({
     href: item.href,
-    label: item.labelKey ? t(item.labelKey) : SERVICE_LABEL[item.href] ? t(SERVICE_LABEL[item.href]) : item.label,
+    label: item.labelKey
+      ? t(item.labelKey)
+      : locale !== "tr" && item.i18n?.[locale]?.label
+        ? item.i18n[locale]!.label
+        : SERVICE_LABEL[item.href]
+          ? t(SERVICE_LABEL[item.href])
+          : item.label,
   }));
   const info = [
     { href: "/kiralama-kosullari", label: t("nav.terms") },

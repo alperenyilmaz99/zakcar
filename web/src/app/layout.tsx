@@ -20,7 +20,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Zak Rent A Car: Sabiha Gökçen & Istanbul Airport Car Rental",
+    default: "ZAK | Sabiha Gökçen & Istanbul Airport Car Rental Without Credit Card",
     template: `%s | ${SITE.shortName}`,
   },
   description:

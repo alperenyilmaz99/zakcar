@@ -604,7 +604,7 @@ export async function fetchRentals(): Promise<Rental[]> {
   );
 }
 
-export async function approveRental(id: string, files: Partial<Record<RentalDocumentKind, File>>): Promise<void> {
+export async function approveRental(id: string, files: Partial<Record<RentalDocumentKind, File>>): Promise<RentalDecisionResult> {
   const supabase = createClient();
   for (const kind of DOCUMENT_KINDS) {
     const file = files[kind];
@@ -623,12 +623,29 @@ export async function approveRental(id: string, files: Partial<Record<RentalDocu
     );
     if (rowError) throw approvalSchemaError(rowError);
   }
-  const { error } = await supabase
-    .from("rentals")
-    .update({ approved_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("status", "bekliyor");
-  if (error) throw approvalSchemaError(error);
+  return postRentalDecision(id, "approve");
+}
+
+export type RentalDecisionResult = { mailSent: boolean; hasEmail: boolean };
+
+async function postRentalDecision(id: string, action: "approve" | "cancel"): Promise<RentalDecisionResult> {
+  const { data } = await createClient().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Oturum bulunamadı. Tekrar giriş yapın.");
+  const res = await fetch("/api/panel/reservations/decision", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ id, action }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: string; mailSent?: boolean; hasEmail?: boolean };
+  if (!res.ok) throw new Error(json.error || "Rezervasyon güncellenemedi.");
+  return { mailSent: Boolean(json.mailSent), hasEmail: Boolean(json.hasEmail) };
+}
+
+export function rentalMailWarning(result: RentalDecisionResult): string {
+  if (result.mailSent) return "";
+  if (!result.hasEmail) return "İşlem kaydedildi. Müşteri e-postası olmadığı için mail gönderilmedi.";
+  return "İşlem kaydedildi ancak müşteriye e-posta gönderilemedi.";
 }
 
 export async function rentalDocumentUrl(path: string): Promise<string> {
@@ -847,10 +864,83 @@ export async function deletePromoCover(cover: PromoCover, source: "supabase" | "
   }
 }
 
-export async function updateRentalStatus(id: string, status: RentalStatus): Promise<void> {
+export async function updateRentalStatus(id: string, status: RentalStatus): Promise<RentalDecisionResult | null> {
+  if (status === "iptal") return postRentalDecision(id, "cancel");
   const supabase = createClient();
   const { error } = await supabase.from("rentals").update({ status }).eq("id", id);
   if (error) throw error;
+  return null;
+}
+
+export type ReservationEdit = {
+  id: string;
+  pnr: string;
+  status: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  licenseNo: string;
+  fleetVehicleId: string;
+  pickupCode: string;
+  dropoffCode: string;
+  startAt: string;
+  endAt: string;
+  dailyPrice: string;
+  totalPrice: string;
+  deposit: string;
+  flightNumber: string;
+  notes: string;
+  vehicles: { id: string; name: string; plate: string; status: string; officeName: string }[];
+  offices: { code: string; name: string }[];
+};
+
+async function staffToken(): Promise<string> {
+  const { data } = await createClient().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Oturum bulunamadı. Tekrar giriş yapın.");
+  return token;
+}
+
+export async function fetchReservationEdit(id: string): Promise<ReservationEdit> {
+  const token = await staffToken();
+  const res = await fetch(`/api/panel/reservations/edit?id=${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const json = (await res.json().catch(() => ({}))) as ReservationEdit & { error?: string };
+  if (!res.ok) throw new Error(json.error || "Rezervasyon okunamadı.");
+  return {
+    ...json,
+    dailyPrice: String(json.dailyPrice ?? ""),
+    totalPrice: String(json.totalPrice ?? ""),
+    deposit: String(json.deposit ?? ""),
+  };
+}
+
+export async function saveReservationEdit(input: {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  licenseNo: string;
+  fleetVehicleId: string;
+  pickupCode: string;
+  dropoffCode: string;
+  startAt: string;
+  endAt: string;
+  dailyPrice: string;
+  totalPrice: string;
+  deposit: string;
+  flightNumber: string;
+  notes: string;
+}): Promise<void> {
+  const token = await staffToken();
+  const res = await fetch("/api/panel/reservations/edit", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(json.error || "Rezervasyon kaydedilemedi.");
 }
 
 export async function downloadReservationPdf(pnr: string): Promise<void> {

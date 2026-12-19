@@ -5,6 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { usePrefs } from "@/components/prefs/PrefsProvider";
 import { localizeHref, localeFromPath, takeLocalePick } from "@/lib/localized-paths";
 import { loadBlogSlugMap, type BlogSlugMap } from "@/lib/blog-slugs";
+import type { FooterService } from "@/lib/footer-services";
+import { loadServiceSlugMap } from "@/lib/service-slugs";
 
 export function LocalePathSync() {
   const pathname = usePathname();
@@ -20,6 +22,9 @@ export function LocalePathSync() {
         const res = await fetch("/api/blog-slugs", { cache: "no-store" });
         const data = (await res.json()) as Record<string, BlogSlugMap>;
         if (!cancelled && data && typeof data === "object") loadBlogSlugMap(data);
+        const serviceRes = await fetch("/api/footer-services", { cache: "no-store" });
+        const serviceData = (await serviceRes.json()) as { items?: FooterService[] };
+        if (!cancelled && Array.isArray(serviceData.items)) loadServiceSlugMap(serviceData.items);
       } catch {
         /* adres haritası yoksa Türkçe adres kalır */
       }

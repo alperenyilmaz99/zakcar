@@ -145,7 +145,7 @@ export default async function DynamicLandingPage({
             description: service.body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180),
           })}
         />
-        <FooterServicePage title={service.label} body={service.body} href={service.href} />
+        <FooterServicePage title={service.label} body={service.body} href={service.href} i18n={service.i18n} />
       </>
     );
   }

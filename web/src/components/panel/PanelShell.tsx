@@ -3,9 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { panelLogout } from "@/components/panel/PanelGate";
 import { SITE } from "@/lib/constants";
+import { createClient } from "@/lib/supabase/client";
 
 const NAV = [
   { href: "/panel", label: "Özet", exact: true },
@@ -14,6 +15,7 @@ const NAV = [
   { href: "/panel/kuponlar", label: "Kuponlar" },
   { href: "/panel/kiralamalar", label: "Kiralamalar" },
   { href: "/panel/uyeler", label: "Üyeler" },
+  { href: "/panel/personel", label: "Personel", admin: true },
   { href: "/panel/kapaklar", label: "Kapaklar" },
   { href: "/panel/segmentler", label: "Segmentler" },
   { href: "/panel/havalimanlari", label: "Havalimanları" },
@@ -52,7 +54,23 @@ function NavLink({
 
 export function PanelShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [role, setRole] = useState<string | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getSession();
+      const id = data.session?.user.id;
+      if (!id) return;
+      const { data: staff } = await supabase.from("staff_profiles").select("role").eq("id", id).maybeSingle();
+      if (!cancelled) setRole((staff as { role?: string } | null)?.role ?? null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const logout = async () => {
     await panelLogout();
@@ -77,7 +95,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav className="flex-1 space-y-1 p-3">
-        {NAV.map((item) => (
+        {NAV.filter((item) => !("admin" in item && item.admin) || role === "admin").map((item) => (
           <NavLink
             key={item.href}
             href={item.href}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RentalDocumentList } from "@/components/panel/RentalDocumentList";
 import { ReservationApproval } from "@/components/panel/ReservationApproval";
-import { approveRental, fetchFleet, fetchPanelStats, fetchRentals, updateRentalStatus } from "@/lib/panel-api";
+import { approveRental, fetchFleet, fetchPanelStats, fetchRentals, rentalMailWarning, updateRentalStatus } from "@/lib/panel-api";
 import type { FleetVehicle, PanelStats, Rental, RentalDocumentKind } from "@/lib/panel-types";
 import {
   FleetStatusBadge,
@@ -22,6 +22,7 @@ export default function PanelDashboardPage() {
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
+  const [mailNotice, setMailNotice] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -67,10 +68,13 @@ export default function PanelDashboardPage() {
     if (savingId) return;
     setSavingId(rental.id);
     setActionError(null);
+    setMailNotice("");
     try {
-      await updateRentalStatus(rental.id, "iptal");
+      const result = await updateRentalStatus(rental.id, "iptal");
       if (approvingId === rental.id) setApprovingId(null);
       await refreshRentals();
+      const warning = result ? rentalMailWarning(result) : "";
+      if (warning) setMailNotice(warning);
     } catch (e) {
       setActionError({ id: rental.id, message: e instanceof Error ? e.message : "İptal edilemedi" });
     } finally {
@@ -82,10 +86,13 @@ export default function PanelDashboardPage() {
     if (savingId) return;
     setSavingId(rental.id);
     setActionError(null);
+    setMailNotice("");
     try {
-      await approveRental(rental.id, files);
+      const result = await approveRental(rental.id, files);
       setApprovingId(null);
       await refreshRentals();
+      const warning = rentalMailWarning(result);
+      if (warning) setMailNotice(warning);
     } catch (e) {
       setActionError({ id: rental.id, message: e instanceof Error ? e.message : "Onaylanamadı" });
     } finally {
@@ -121,6 +128,7 @@ export default function PanelDashboardPage() {
           Kapaklar
         </Link>
       </div>
+      {mailNotice ? <p className="mt-4 text-sm text-rose-600">{mailNotice}</p> : null}
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {cards.map((c) => (
@@ -178,9 +186,9 @@ export default function PanelDashboardPage() {
                           />
                         </div>
                       ) : null}
-                      {waiting ? (
+                      {r.status === "bekliyor" || r.status === "aktif" ? (
                         <div className="mt-3 flex flex-wrap gap-2">
-                          {approvingId === r.id ? null : (
+                          {waiting && approvingId !== r.id ? (
                             <button
                               type="button"
                               disabled={saving}
@@ -189,7 +197,13 @@ export default function PanelDashboardPage() {
                             >
                               Onayla
                             </button>
-                          )}
+                          ) : null}
+                          <Link
+                            href={`/panel/kiralamalar?pnr=${encodeURIComponent(r.pnr)}&duzenle=1`}
+                            className="btn-outline text-sm"
+                          >
+                            Düzenle
+                          </Link>
                           <button
                             type="button"
                             disabled={saving}

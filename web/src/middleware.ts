@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { canonicalPathname, localizeHref, localeFromPath } from "@/lib/localized-paths";
+import { isRemovedCityPage } from "@/lib/out-of-city-pages";
 
 const HOME = "https://www.zakrentacar.com/";
 
@@ -23,6 +24,12 @@ export function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = localizeHref(nextPath, localeFromPath(request.nextUrl.pathname) ?? "tr");
     return NextResponse.redirect(url, 301);
+  }
+  if (isRemovedCityPage(canonical)) {
+    return new NextResponse(null, {
+      status: 410,
+      headers: { "X-Robots-Tag": "noindex, nofollow" },
+    });
   }
   if (canonical === request.nextUrl.pathname) return NextResponse.next();
   const url = request.nextUrl.clone();

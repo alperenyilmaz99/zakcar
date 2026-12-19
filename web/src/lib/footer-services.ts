@@ -1,9 +1,21 @@
+export const SERVICE_LOCALES = ["en", "de", "ar", "ru"] as const;
+export type ServiceLocale = (typeof SERVICE_LOCALES)[number];
+
+export type ServiceLocaleCopy = {
+  label: string;
+  body: string;
+  slug: string;
+};
+
+export type ServiceI18n = Partial<Record<ServiceLocale, ServiceLocaleCopy>>;
+
 export type FooterService = {
   id: string;
   href: string;
   label: string;
   body: string;
   labelKey: "nav.noCard" | "nav.findeks" | "nav.longTerm" | "nav.corporate" | "";
+  i18n?: ServiceI18n;
 };
 
 export const DEFAULT_FOOTER_SERVICES: FooterService[] = [
